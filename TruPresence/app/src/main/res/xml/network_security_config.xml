@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Network Security Configuration
+    ================================
+    Android 9+ (API 28+) blocks all cleartext (HTTP) traffic by default.
+
+    This config allows cleartext for LOCAL DEVELOPMENT ONLY:
+      • 10.0.2.2    → Android Emulator host (maps to PC localhost)
+      • 192.168.x.x → Real device on local Wi-Fi (your router subnet)
+
+    For PRODUCTION: Remove all domain-config entries and keep only the
+    base-config with cleartextTrafficPermitted="false". Your server
+    must serve HTTPS.
+-->
+<network-security-config>
+
+    <!-- Emulator: PC localhost equivalent -->
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">192.168.169.232</domain>
+    </domain-config>
+
+    <!--
+        Real Device: Allow cleartext to the entire 192.168.x.x subnet.
+        Replace the IP below with your actual PC IP if you want to restrict
+        further (e.g. <domain>192.168.1.105</domain>).
+
+        NOTE: Android's <domain> tag doesn't support CIDR ranges.
+        The workaround is to list common private-network prefixes, or
+        use a single IP matching your PC.
+    -->
+    <domain-config cleartextTrafficPermitted="true">
+        <!-- Your PC's IP — CHANGE THIS to match your ipconfig output -->
+        <domain includeSubdomains="false">192.168.1.105</domain>
+    </domain-config>
+
+    <!-- All other traffic: HTTPS only -->
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+
+</network-security-config>

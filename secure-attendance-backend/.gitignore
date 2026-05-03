@@ -1,0 +1,5 @@
+# Secure Mobile Attendance System — Backend
+
+node_modules/
+.env
+*.log

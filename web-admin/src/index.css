@@ -1,0 +1,43 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply bg-base text-white font-sans antialiased;
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: #2a2a4a #111122;
+  }
+
+  ::-webkit-scrollbar       { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: #111122; }
+  ::-webkit-scrollbar-thumb { background: #2a2a4a; border-radius: 3px; }
+}
+
+@layer components {
+  /* ── Leaflet map dark style overrides ── */
+  .leaflet-container {
+    background: #16162a !important;
+    font-family: 'Inter', sans-serif;
+  }
+  .leaflet-control-zoom a,
+  .leaflet-draw-toolbar a {
+    background: #16162a !important;
+    border-color: #2a2a4a !important;
+    color: #f8f8ff !important;
+  }
+  .leaflet-control-zoom a:hover,
+  .leaflet-draw-toolbar a:hover {
+    background: #2a2a4a !important;
+  }
+  .leaflet-popup-content-wrapper {
+    background: #16162a;
+    border: 1px solid #2a2a4a;
+    color: #f8f8ff;
+    border-radius: 12px;
+  }
+  .leaflet-popup-tip { background: #16162a; }
+}
