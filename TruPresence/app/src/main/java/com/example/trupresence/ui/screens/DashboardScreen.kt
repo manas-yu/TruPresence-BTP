@@ -13,6 +13,7 @@ import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.filled.Logout
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.QrCodeScanner
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -277,10 +278,43 @@ fun DashboardScreen(
 
             // ── History Section ────────────────────────────────────────────
             item {
-                Text("Recent Attendance",
-                    color = Color.White.copy(0.6f),
-                    style = MaterialTheme.typography.labelLarge,
-                    modifier = Modifier.padding(top = 4.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("Recent Attendance",
+                        color = Color.White.copy(0.6f),
+                        style = MaterialTheme.typography.labelLarge)
+                        
+                    IconButton(
+                        onClick = {
+                            coroutineScope.launch {
+                                isLoadingHistory = true
+                                try {
+                                    val session = com.example.trupresence.data.local.TokenStore.sessionFlow(context).firstOrNull()
+                                    if (session != null) {
+                                        val res = com.example.trupresence.data.remote.RetrofitClient.apiService.getLogs(
+                                            bearer = "Bearer ${session.token}",
+                                            userId = session.userId!!,
+                                            limit = 10
+                                        )
+                                        if (res.isSuccessful) {
+                                            history = res.body()?.logs ?: emptyList()
+                                        }
+                                    }
+                                } catch (e: Exception) {
+                                    android.util.Log.e("Dashboard", "Error refreshing history", e)
+                                } finally {
+                                    isLoadingHistory = false
+                                }
+                            }
+                        },
+                        modifier = Modifier.size(24.dp)
+                    ) {
+                        Icon(Icons.Default.Refresh, "Refresh", tint = Color.White.copy(0.6f))
+                    }
+                }
             }
 
             if (isLoadingHistory) {

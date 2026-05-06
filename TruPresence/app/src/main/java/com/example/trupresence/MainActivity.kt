@@ -67,6 +67,15 @@ fun TruPresenceNavHost() {
         else                 -> Routes.LOGIN
     } ?: return
 
+    LaunchedEffect(Unit) {
+        TokenStore.sessionExpiredEvent.collect {
+            authViewModel.logout()
+            navController.navigate(Routes.LOGIN) {
+                popUpTo(0) { inclusive = true }
+            }
+        }
+    }
+
     NavHost(navController = navController, startDestination = startDestination) {
 
         // ── Login ──────────────────────────────────────────────────────────

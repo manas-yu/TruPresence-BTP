@@ -1,0 +1,58 @@
+\chapter{Conclusion and Future Scope}
+
+\section{Summary of Work}
+
+The primary objective of this project was to design, and validate a highly secure mobile-first attendance authentication system capable of mitigating modern spoofing techniques. Traditional software-based attendance systems often rely on implicit trust in client devices, making them vulnerable to several forms of manipulation, including spatial spoofing through fake GPS applications, temporal spoofing via local device time modification, and biometric spoofing using photographs or recorded videos.
+
+This research addressed these vulnerabilities by implementing a \textbf{Zero-Trust architectural framework}. Using Native Kotlin for Android development enabled direct and low-latency access to device hardware APIs and operating system-level security features. The implemented solution integrates three independent verification mechanisms to ensure secure authentication.
+
+\begin{itemize}
+
+\item \textbf{Spatial Integrity:} The system utilizes the \texttt{FusedLocationProviderClient} along with Android’s native \texttt{isFromMockProvider} detection and accelerometer-based sensor fusion. This approach enables the application to identify and block GPS spoofing attempts, achieving nearly a 100\% detection rate against standard spoofing tools.
+
+\item \textbf{Temporal Integrity:} Instead of relying on the device’s internal clock, the system integrates the \textbf{TrueTime SNTP protocol}. This ensures that all attendance records are stamped using secure network time, preventing manipulation through local time changes.
+
+\item \textbf{Biometric Liveness Verification:} The system leverages \textbf{CameraX} and on-device machine learning models to enforce active liveness checks. These checks detect facial movements such as blinking or head rotation, successfully preventing most 2D proxy attacks with approximately 96\% accuracy for live human detection.
+
+\end{itemize}
+
+A key strength of the proposed architecture lies in the decentralization of validation logic. The backend server acts as the final authority by independently verifying spatial data, timestamps, and cryptographic signatures. This ensures that even if the mobile client device is compromised (for example through rooting), malicious attempts are still detected and rejected by the server infrastructure.
+
+The results obtained during Phase 1 testing demonstrate that the proposed architecture is a secure, scalable, and practical alternative to traditional hardware-based biometric attendance systems.
+
+\section{Societal and Enterprise Impact}
+
+The development of the TruPresence Zero-Trust Architecture carries significant implications for modern enterprise workforce management. By shifting the paradigm of trust away from the physical client device and moving validation to an independent 5-Gate server pipeline, organizations can safely implement Bring-Your-Own-Device (BYOD) policies.
+
+This system democratizes high-security access control. Small to medium enterprises (SMEs) that previously could not afford the capital expenditure of installing physical biometric scanners at every entrance can now leverage the sophisticated hardware already present in their employees' smartphones. This significantly lowers the barrier to entry for robust security compliance. Furthermore, the inclusion of offline queuing mechanisms ensures that field agents, construction workers, and remote-site operators are not penalized for poor infrastructure, thus bridging the gap between urban corporate management and rural operational realities.
+
+\section{Environmental Sustainability}
+
+Traditional attendance mechanisms rely heavily on single-purpose electronic hardware, such as wall-mounted fingerprint scanners, RFID card readers, and physical plastic badges. These devices contribute to the growing global crisis of electronic waste (e-waste) and require continuous energy consumption, maintenance, and eventual disposal.
+
+By utilizing a purely software-driven mobile approach, the TruPresence architecture operates completely without proprietary physical infrastructure. It utilizes the computational power of devices already in circulation, promoting a significant reduction in corporate carbon footprints and e-waste generation. The transition to software-based authentication thus aligns with global sustainability goals and corporate ESG (Environmental, Social, and Governance) directives.
+
+\section{Future Scope}
+
+Although the core zero-trust architecture provides a highly secure foundation, several opportunities exist for further enhancement and research in subsequent enterprise deployments.
+
+\begin{itemize}
+
+\item \textbf{Advanced Deepfake and 3D Mask Detection:}  
+While the current liveness detection pipeline effectively blocks static photographs, testing revealed minor vulnerabilities to high-quality video replay attacks. Future versions could incorporate depth sensing technologies such as Time-of-Flight sensors or advanced convolutional neural networks capable of detecting texture inconsistencies, screen artifacts, and deepfake characteristics natively on the device using TensorFlow Lite.
+
+\item \textbf{Bluetooth (BLE) Beacon Integration:}  
+To completely eliminate the risk of advanced GPS and Wi-Fi spoofing, organizations could deploy physical BLE beacons at key entry points. The mobile application would require detecting the cryptographically rotating Bluetooth signal from the beacon to unlock the attendance functionality, ensuring undeniable physical presence.
+
+\item \textbf{Manager Push Notifications and Real-Time Alerts:}  
+Integration with Firebase Cloud Messaging (FCM) could enable instant push notifications to department managers whenever a high-risk event occurs—such as a biometric mismatch or a detected mock location provider. Managers could instantly review and override these rejected attempts directly from their mobile devices.
+
+\item \textbf{Role-Based Geofence Access Control (RBAC):}  
+Future developments could expand the backend to support departmental clearaces. This would allow organizations to restrict certain geofences to specific employee roles (e.g., restricting Server Room check-ins exclusively to the IT Security department).
+
+\item \textbf{Continuous Behavioral Authentication:}  
+Future systems may move beyond a single check-in event and implement continuous authentication using behavioral biometrics. Techniques such as gait analysis from accelerometer data or typing behavior analysis could ensure that the authenticated user remains in possession of the device throughout the attendance session.
+
+\end{itemize}
+
+These future enhancements will further strengthen the security posture of the system and expand its applicability across a broader range of organizational environments.

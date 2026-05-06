@@ -14,8 +14,9 @@
 -->
 <network-security-config>
 
-    <!-- Emulator: PC localhost equivalent -->
     <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">10.127.15.175</domain>
+        <domain includeSubdomains="false">10.127.13.152</domain>
         <domain includeSubdomains="false">192.168.169.232</domain>
     </domain-config>
 

@@ -95,4 +95,38 @@ async function createUser(req, res) {
   }
 }
 
-module.exports = { createUser };
+/**
+ * POST /api/admin/users/:userId/unbind
+ * Admin endpoint to revoke a user's bound hardware device key.
+ */
+async function unbindUserDevice(req, res) {
+  const targetUserId = req.params.userId;
+  if (!targetUserId) {
+    return res.status(400).json({ success: false, message: 'User ID is required.' });
+  }
+
+  try {
+    const query = `
+      UPDATE users
+      SET device_public_key = NULL
+      WHERE user_id = $1
+      RETURNING user_id, email;
+    `;
+    const { rows } = await pool.query(query, [targetUserId]);
+
+    if (rows.length === 0) {
+      return res.status(404).json({ success: false, message: 'User not found.' });
+    }
+
+    console.log(`[unbindUserDevice] ✅ Admin unbound device for user: ${rows[0].email}`);
+    return res.status(200).json({
+      success: true,
+      message: 'Device unbound successfully. The user can now bind a new device.',
+    });
+  } catch (err) {
+    console.error('[unbindUserDevice] Error:', err.message);
+    return res.status(500).json({ success: false, message: 'Internal server error.' });
+  }
+}
+
+module.exports = { createUser, unbindUserDevice };

@@ -1,0 +1,193 @@
+\chapter{Methodology}
+
+This chapter describes the architectural design, system workflow, and implementation approach of the Secure Attendance Application. The methodology follows a \textbf{Zero-Trust security model}, ensuring that data originating from the mobile device is never automatically trusted and must undergo multiple layers of verification before attendance is recorded.
+
+\section{System Architecture and Design Rationale}
+
+The system adopts a robust \textbf{client-server architecture} designed to isolate security responsibilities across different layers. The mobile client functions as the data collection and preliminary verification unit, while the backend server acts as the authoritative validation layer.
+
+The primary rationale behind this architecture is to prevent manipulation at the device level from compromising the integrity of the attendance system. Even if a malicious user bypasses local security checks on the mobile device (for example, by rooting the device or modifying system settings), the backend server performs secondary validation and rejects suspicious or inconsistent data.
+
+The architecture consists of three main components:
+
+\begin{itemize}
+\item \textbf{Native Android Client:} Collects location, time, and biometric data while performing initial spoofing detection.
+\item \textbf{Secure API Gateway:} Handles authenticated communication between the mobile application and the backend services.
+\item \textbf{Validation Database:} Stores geofence definitions, user credentials, and attendance logs for verification and auditing.
+\end{itemize}
+
+\section{Native Android App Flow and Client-Server Interaction}
+
+The mobile application enforces a strict sequential workflow to ensure that each verification step is completed before progressing to the next stage.
+
+\begin{itemize}
+
+\item \textbf{Initialization:} The application requests an encrypted session token from the backend server to establish a trusted communication session.
+
+\item \textbf{Temporal Check:} The device retrieves the current network time using \textbf{SNTP (Simple Network Time Protocol)} rather than relying on the system clock.
+
+\item \textbf{Spatial Check:} The application queries the \texttt{LocationManager} for high-accuracy GPS coordinates and simultaneously verifies whether the location provider has been spoofed.
+
+\item \textbf{Biometric Check:} Once the user is confirmed to be within the geofenced region, the CameraX module activates and prompts the user to perform a liveness verification.
+
+\item \textbf{Payload Transmission:} The client bundles the verified coordinates, secure timestamp, and biometric verification results into a cryptographically signed JSON payload and sends it to the backend server.
+
+\end{itemize}
+
+\section{Component Architecture and Authentication Request Flow}
+
+The Android client follows the \textbf{MVVM (Model–View–ViewModel)} architectural pattern to maintain separation between the user interface and the core security logic.
+
+\begin{itemize}
+
+\item \textbf{Presentation Layer:} Handles the camera preview, map interface, geofence visualization, and real-time feedback to the user.
+
+\item \textbf{Domain Layer:} Contains the \texttt{SecurityRepository}, which coordinates spoofing detection, location validation, and time verification processes.
+
+\item \textbf{Data Layer:} Responsible for network communication through \textbf{Retrofit} and local storage through \textbf{Room Database}, which stores geofence data and cached requests.
+
+\end{itemize}
+
+\section{Technology Stack Selection and Justification}
+
+The selection of technologies is driven by the need for high performance, security, and real-time hardware access.
+
+\begin{itemize}
+
+\item \textbf{Frontend: Native Kotlin} \\
+Chosen for its direct access to Android hardware APIs such as CameraX, SensorManager, and LocationServices, enabling efficient implementation of anti-spoofing checks.
+
+\item \textbf{Biometric Processing: Google ML Kit / TensorFlow Lite} \\
+Used for performing on-device facial feature extraction and liveness detection with minimal latency.
+
+\item \textbf{Backend: Node.js with Express (or Python FastAPI)} \\
+Selected for its ability to handle asynchronous requests efficiently and process concurrent attendance validations.
+
+\item \textbf{Database: PostgreSQL with PostGIS} \\
+Provides advanced spatial querying capabilities required for accurate geofence calculations and geographic data storage.
+
+\end{itemize}
+
+\section{Core Verification Modules Implementation}
+
+\subsection{Geofencing and Location Services Configuration}
+
+The system uses the \textbf{FusedLocationProviderClient} to obtain accurate location data by combining GPS, Wi-Fi, and cellular signals. After retrieving the device coordinates, the backend verifies whether the user lies within the allowed geofence boundary.
+
+The distance between the user location and the geofence center is calculated using the \textbf{Haversine formula}, which accounts for the Earth's curvature.
+
+\[
+d = 2r \arcsin\left(\sqrt{\sin^2\left(\frac{\Delta \phi}{2}\right) + 
+\cos(\phi_1)\cos(\phi_2)\sin^2\left(\frac{\Delta \lambda}{2}\right)}\right)
+\]
+
+where:
+
+\begin{itemize}
+\item $r$ is the radius of the Earth
+\item $\phi_1, \phi_2$ are the latitudes of the user and the geofence center
+\item $\Delta \phi$ is the difference between the latitudes
+\item $\Delta \lambda$ is the difference between the longitudes
+\end{itemize}
+
+\subsection{Mock Location Detection and Sensor Fusion Logic}
+
+To prevent GPS spoofing, the system implements a two-stage detection mechanism.
+
+First, the application checks the Android \texttt{Location} object for the boolean flag:
+
+\begin{verbatim}
+isFromMockProvider()
+\end{verbatim}
+
+If this flag indicates that the location originates from a mock provider, the attendance attempt is immediately rejected.
+
+However, advanced attackers on rooted devices may hide this flag. Therefore, a secondary \textbf{sensor fusion mechanism} is implemented. This logic correlates the GPS-derived speed and displacement with accelerometer data from the device sensors. If the GPS indicates movement while the accelerometer detects no corresponding physical motion, the location is flagged as spoofed.
+
+\subsection{Cryptographic Time Synchronization}
+
+Using \texttt{System.currentTimeMillis()} for timestamp generation is vulnerable to manipulation through device time changes. To mitigate this risk, the application integrates the \textbf{TrueTime Kotlin library}, which retrieves time from trusted \textbf{NTP servers} such as \texttt{time.google.com}.
+
+At application startup, an SNTP request synchronizes the device with network time. All attendance timestamps are derived relative to this secure reference time, preventing time-travel attacks caused by local clock modifications.
+
+\section{CameraX Integration and Facial Frame Extraction}
+
+The system utilizes the \textbf{CameraX ImageAnalysis} use case to capture real-time camera frames without storing them on the device. Each frame is delivered as an \texttt{ImageProxy} object, which can be processed immediately.
+
+These frames are converted into byte arrays and passed directly to the liveness detection model for analysis. This streaming approach enables high throughput while minimizing memory usage and avoiding unnecessary disk I/O.
+
+\section{Liveness Detection and Anti-Replay Architecture}
+
+To prevent replay attacks using photographs or video recordings, the application implements an \textbf{active liveness detection pipeline}.
+
+The system uses face mesh tracking to analyze facial movement patterns. One of the key metrics used is the \textbf{Eye Aspect Ratio (EAR)}, which measures the geometric relationship between eye landmarks to detect natural blinking behavior.
+
+Additionally, head movement analysis is used to track yaw and pitch angles, ensuring the presence of a real three-dimensional subject rather than a flat image.
+
+The attendance payload is generated only after the machine learning model confirms that the detected face corresponds to a live subject performing the required randomized actions.
+
+\section{Backend Validation Logic: The 5-Gate Zero-Trust Pipeline}
+
+After receiving the attendance payload, the backend strictly processes the request through a sequential 5-Gate Zero-Trust pipeline before recording the attendance entry.
+
+\begin{itemize}
+
+\item \textbf{Gate 1: Cryptographic Validation (JWT Signature)}  
+The server verifies the HS256 JWT signature using a shared secret. This guarantees the payload was generated by the legitimate application and has not been tampered with in transit. If the token is expired or altered, the request is immediately rejected.
+
+\item \textbf{Gate 2: Hardware Device Binding (RSA Signatures)}  
+To prevent device cloning or session hijacking, the payload includes an inner RSA signature generated by the Android hardware-backed Keystore. The server validates this signature against the user's registered public key. A mismatch indicates the payload originated from an unauthorized device.
+
+\item \textbf{Gate 3: Temporal Anti-Spoofing (NTP Skew)}  
+The server compares the securely embedded NTP timestamp against its own system clock. If the delta exceeds a stringent 10-second skew window, it indicates an attempted replay attack or delayed transmission, and the request is rejected as \texttt{REJECTED\_TEMPORAL}.
+
+\item \textbf{Gate 4: Biometric Matching (Liveness \& Identity)}  
+The server analyzes the incoming biometric data. While Phase 1 validates the presence of a face and successful liveness checks, production models compare a generated 128D facial vector against the stored embeddings in the PostgreSQL database to ensure biometric identity matches the logged-in user.
+
+\item \textbf{Gate 5: Spatial Validation (PostGIS Geofencing \& Wi-Fi Fallback)}  
+The backend utilizes PostGIS extensions to calculate the exact distance between the reported GPS coordinates and the target geofence polygon. If the user's GPS position is outside the allowed radius, the system executes a secondary \textbf{Wi-Fi BSSID Fallback} check. If the device's scanned Wi-Fi MAC addresses match a whitelisted organizational router, the check-in is approved despite weak GPS signals.
+
+\end{itemize}
+
+\section{Database Schema for Secure Session Management}
+
+The database schema is designed to maintain secure and immutable attendance records.
+
+\begin{itemize}
+
+\item \textbf{Users Table:} Stores user credentials in hashed form along with biometric embeddings used for identity verification.
+
+\item \textbf{Geofences Table:} Contains latitude, longitude, and radius parameters defining authorized attendance locations.
+
+\item \textbf{AttendanceLogs Table:} Records every attendance attempt, including both successful and rejected entries. Each log contains device identifiers, timestamps, reported coordinates, and failure reasons such as \texttt{REJECTED\_MOCK\_LOCATION}.
+
+\end{itemize}
+
+\section{Offline Resilience and Background Tracking}
+
+The system is designed to gracefully handle environmental and operational edge cases, particularly network unavailability and continuous presence monitoring.
+
+\subsection{Offline Synchronization via WorkManager}
+If a network interruption occurs during payload transmission, or if the user checks in from a remote site without cellular coverage, the cryptographically signed attendance token is serialized and temporarily cached locally in Android \texttt{DataStore}. The application utilizes the Android \texttt{WorkManager} API to automatically detect when network connectivity is restored, at which point an \texttt{OfflineSyncWorker} silently pushes the queued payloads to the backend. The backend's Temporal Gate (Gate 3) is designed to recognize and gracefully accept flagged offline payloads without triggering skew-rejections, preserving the original secure timestamp.
+
+\subsection{Automated Background Check-Out and Heartbeats}
+To prevent users from checking in and immediately leaving the premises, the application registers an OS-level \texttt{GeofenceReceiver}. This broadcast receiver listens for geographical exit events even when the app is completely killed, automatically triggering a checkout API request when the user breaches the geofence boundary. Furthermore, a background \texttt{HeartbeatWorker} periodically pings the server every 15 minutes with the latest GPS coordinates, ensuring continuous spatial validation throughout the employee's shift.
+
+\section{Administrative Web Dashboard}
+
+To provide management oversight, the ecosystem features a comprehensive administrative web application built using \textbf{React.js}.
+
+The dashboard serves as the central command center for human resources and security personnel. Key features include:
+\begin{itemize}
+\item \textbf{Interactive Geofence Mapping:} Administrators can visually draw and configure geofence boundaries on an interactive \textbf{Leaflet map}, which instantly updates the PostGIS database.
+\item \textbf{Attendance Oversight \& Overrides:} Managers can view a live feed of all attendance logs. If a legitimate employee is blocked by a stringent security gate (e.g., \texttt{REJECTED\_SPATIAL}), the manager can manually override the decision via the dashboard to approve the log.
+\item \textbf{Device Revocation:} In the event an employee loses their mobile device, administrators can instantly revoke the hardware's RSA public key, forcing the user to re-bind a new device and locking the lost phone out of the system.
+\end{itemize}
+
+\section{Cryptographic Key Distribution and Lifecycle}
+
+The backbone of the Zero-Trust architecture relies heavily on asymmetric and symmetric cryptography. Managing the lifecycle of these cryptographic keys is essential to maintaining the integrity of the ecosystem.
+
+When a user logs into the TruPresence mobile application for the very first time, the application requests the Android Keystore to generate a 2048-bit RSA KeyPair. Crucially, this key generation is hardware-backed, meaning the private key never leaves the secure enclave (Trusted Execution Environment) of the device. The application exports only the public key and transmits it to the Node.js backend during the `bind-device` API call. The server securely stores this public key in the PostgreSQL database, permanently binding the user's account to that specific physical device.
+
+For daily operations, the backend provisions short-lived session JSON Web Tokens (JWTs) using a highly secure, randomly generated HS256 symmetric secret stored in the server's environment variables. The client device signs its attendance payloads with the Keystore private key, and embeds this signature within the JWT. If an attacker intercepts the payload, they cannot alter the coordinates or the timestamp because doing so would invalidate the RSA signature. Furthermore, they cannot forge a new payload for the user because they do not possess the hardware-bound private key. This dual-layered cryptographic approach ensures that attendance data is unequivocally tied to both the authorized user and their authorized physical hardware.

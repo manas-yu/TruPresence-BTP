@@ -246,7 +246,7 @@ fun CheckInScreen(
                                         shape    = RoundedCornerShape(12.dp)
                                     ) { Text("Cancel") }
                                     Button(
-                                        onClick  = { viewModel.reset() },
+                                        onClick  = { viewModel.startCheckIn() },
                                         modifier = Modifier.weight(1f).height(50.dp),
                                         shape    = RoundedCornerShape(12.dp),
                                         colors   = ButtonDefaults.buttonColors(

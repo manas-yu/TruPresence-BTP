@@ -1,0 +1,92 @@
+\chapter{Introduction}
+
+\section{Background and Motivation}
+
+The rapid transition toward flexible work environments, remote learning, and distributed field operations has fundamentally altered how organizations track and manage attendance. Traditional hardware-based biometric systems, while secure, are geographically restrictive, expensive to scale, and unsuited for a modern, mobile workforce. In response, software-based mobile attendance applications utilizing Global Positioning System (GPS) technology have become widely adopted.
+
+However, this transition has introduced significant security vulnerabilities. Mobile operating systems allow users to manipulate location data through developer tools, enabling the use of "Mock Location" or GPS spoofing applications. Additionally, users can bypass standard temporal verification by altering local device time settings, or defeat basic facial recognition systems using static photographs or recorded videos, commonly referred to as replay attacks.
+
+The motivation for this project arises from the need to bridge the gap between the convenience of mobile attendance systems and the strict security requirements of organizational management. A secure system must verify not only the identity of the user but also ensure the authenticity of contextual data such as location, time, and physical presence. Without strong safeguards, mobile attendance systems remain vulnerable to manipulation and misuse.
+
+\section{Enhancing Trust in Mobile Authentication Systems}
+
+To address the vulnerabilities present in conventional mobile attendance applications, this project adopts a zero-trust architectural approach to authentication. In a zero-trust model, the backend server does not inherently trust any data reported by the client device.
+
+Instead, trust is established through a multi-layered verification strategy that correlates multiple independent data sources. The system verifies location integrity by inspecting operating system location provider flags to detect mock data. Temporal integrity is ensured through secure network time synchronization rather than relying on the device's internal clock. Biometric authentication is strengthened through active liveness detection that confirms the presence of a real, three-dimensional human subject rather than a static image or video.
+
+By combining location validation, secure time verification, and biometric liveness detection, the system creates a robust authentication process that significantly reduces the risk of spoofing or manipulation.
+
+\section{Research Objectives}
+
+The overall goal of this research is to design and develop a secure mobile attendance system capable of resisting common spoofing attacks while maintaining usability for real-world organizational environments.
+
+\subsection{Primary Objective}
+
+The primary objective of this research is to architect and implement a highly secure mobile attendance system using Native Kotlin and a centralized backend infrastructure. The system aims to reliably authenticate users by verifying their real-time physical presence within predefined geofenced locations while actively detecting attempts to manipulate device location, system time, or biometric inputs.
+
+\subsection{Secondary Objectives}
+
+To achieve the primary objective, the system focuses on several additional goals:
+
+\begin{itemize}
+\item \textbf{Hardware-Level Spoofing Detection:} Implement algorithms that detect mock location providers and anomalous GPS behavior using Android operating system APIs.
+
+\item \textbf{Temporal Security:} Integrate secure Network Time Protocol (NTP) synchronization to prevent timestamp manipulation caused by local device time changes.
+
+\item \textbf{Biometric Liveness Verification:} Develop a real-time facial verification module using CameraX and deep learning techniques capable of distinguishing between a live human face and spoofing artifacts such as photographs or screens.
+
+\item \textbf{Zero-Trust Backend Validation:} Establish a secure client-server protocol where all location and time claims are independently verified by the backend before attendance is recorded.
+\end{itemize}
+
+\section{Key Features}
+
+The proposed Secure Attendance Application incorporates several technical features designed to enhance reliability and security:
+
+\begin{itemize}
+\item \textbf{Dynamic Geofencing:} Administrators can define precise geographical boundaries within which attendance can be logged. The application allows check-ins only when users are physically present within these geofenced zones.
+
+\item \textbf{Native Kotlin Implementation:} Native Android development in Kotlin enables optimized access to device hardware sensors, the LocationManager API, and CameraX for real-time processing and security checks.
+
+\item \textbf{Multi-Modal Anti-Spoofing Engine:} The system simultaneously verifies location authenticity, network-synchronized time, and biometric liveness to prevent spoofing attempts.
+
+\item \textbf{Secure Session Management:} Attendance requests are transmitted as cryptographically signed payloads to prevent tampering during communication between the mobile client and backend server.
+\end{itemize}
+
+\section{Project Deliverables and System Capabilities}
+
+The project successfully delivered a complete end-to-end secure attendance ecosystem, moving beyond theoretical blueprints into a fully functional product. The key deliverables achieved are outlined below:
+
+\begin{itemize}
+
+\item \textbf{Zero-Trust Android Client (Kotlin):}  
+A native Android application featuring an MVVM architecture that coordinates hardware Keystore device binding, CameraX biometric liveness, and location services into a unified cryptographic payload.
+
+\item \textbf{5-Gate Backend Validation Pipeline (Node.js/Express):}  
+A resilient server infrastructure that sequentially validates JWT integrity, RSA hardware signatures, NTP temporal skew, biometric vectors, and PostGIS spatial coordinates before committing attendance logs to PostgreSQL.
+
+\item \textbf{Offline Resilience and Background Processing:}  
+Implementation of Android \texttt{WorkManager} for reliable offline queuing of attendance requests, paired with a \texttt{GeofenceReceiver} for automated background check-outs and 15-minute periodic heartbeats to track continuous physical presence.
+
+\item \textbf{Wi-Fi Fallback Mechanism:}  
+A secondary spatial validation mechanism that reads surrounding BSSIDs to allow legitimate check-ins inside buildings where GPS signals are weak or heavily degraded.
+
+\item \textbf{Administrative Web Dashboard (React):}  
+A comprehensive frontend for administrators to manage users, draw physical geofences on a Leaflet map, override rejected attendance logs, and revoke compromised hardware devices in real-time.
+
+\end{itemize}
+
+\section{Problem Statement}
+
+Current mobile attendance and workforce management solutions fail to adequately verify the contextual integrity of the reporting device. By relying on implicit trust paradigms, standard applications can be effortlessly deceived by GPS emulation tools, local device clock alterations, and two-dimensional biometric proxies. Furthermore, these systems often lack resilience in network-deprived environments, penalizing users for infrastructure failures.
+
+Therefore, the problem this research addresses is: \textit{How can we design and implement a zero-trust mobile authentication ecosystem that independently and cryptographically verifies spatial, temporal, and biometric integrity while maintaining robust operational resilience in offline and background states?}
+
+\section{Organization of the Thesis}
+
+The remainder of this report is organized as follows:
+\begin{itemize}
+\item \textbf{Chapter 2: Literature Review} explores the existing research on mobile authentication, spoofing vectors, and biometric security, highlighting the gaps that this project addresses.
+\item \textbf{Chapter 3: Methodology} details the architecture of the TruPresence ecosystem, specifically breaking down the 5-Gate Zero-Trust validation pipeline, the offline DataStore queueing mechanisms, and the React administrative dashboard.
+\item \textbf{Chapter 4: Results and Inferences} presents the findings from our rigorous adversarial testing, focusing on spoofing bypass rates, geofence accuracy, and offline recovery metrics.
+\item \textbf{Chapter 5: Conclusion and Future Scope} summarizes the societal and environmental impacts of transitioning to a software-defined authentication architecture and outlines future enhancements such as BLE beacons and continuous behavioral validation.
+\end{itemize}

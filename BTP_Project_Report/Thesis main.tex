@@ -1,0 +1,157 @@
+\documentclass[12pt,oneside]{book}
+\usepackage[T1]{fontenc}
+\usepackage{geometry}
+\usepackage{epsfig}
+\geometry{verbose,a4paper,tmargin=25mm,bmargin=25mm,lmargin=32mm,rmargin=32mm}
+\usepackage{graphics}
+\usepackage{setspace}
+\usepackage{amsmath}
+\usepackage{enumerate}
+\usepackage{placeins}
+\usepackage{float}
+\usepackage{amssymb}
+\setcounter{secnumdepth}{5}
+\setcounter{tocdepth}{5}
+\onehalfspacing
+\usepackage{txfonts}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\usepackage{xurl}
+\usetikzlibrary{arrows.meta,positioning,shapes,fit}
+
+% Define colors for the syntax highlighting
+\definecolor{keyword}{rgb}{0.58,0,0.82}
+\definecolor{string}{rgb}{0.56,0.72,0.00}
+\definecolor{comment}{rgb}{0.5,0.5,0.5}
+
+% Configure the listings package
+\lstset{
+  language=Python,
+  backgroundcolor=\color{white},
+  basicstyle=\ttfamily\footnotesize,
+  keywordstyle=\color{keyword},
+  stringstyle=\color{string},
+  commentstyle=\color{comment},
+  numbers=left,
+  numberstyle=\tiny,
+  stepnumber=1,
+  numbersep=5pt,
+  tabsize=4,
+  breaklines=true,
+  showspaces=false,
+  showstringspaces=false,
+  captionpos=b
+}
+%\usefont{T1}{tnr}{m}{sl}
+\makeatletter
+\makeatother
+\renewcommand{\contentsname}{TABLE OF CONTENTS}
+
+\renewcommand\listfigurename{LIST OF FIGURES}
+\renewcommand\bibname{REFERENCES}
+\usepackage[numbers]{natbib}
+\setcitestyle{numbers,square}
+\renewcommand{\chaptername}{CHAPTER}
+
+\newtheorem{definition}{Definition}
+\usepackage{titlesec}
+% \titleformat{\chapter}[display]
+%   {\normalfont\LARGE\bfseries} % Formatting
+%   {} % No "Chapter" text
+%   {0pt} % Space before number
+%   {\LARGE} % Formatting for chapter title
+  % Removes numbering
+\titlespacing{\chapter}{0pt}{-20pt}{20pt}
+
+\begin{document}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Title Page
+\input{titlepage}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\setcounter{page}{1}
+\pagenumbering{roman}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\input{declaration}
+
+
+\input{abs}
+\input{ack}
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\tableofcontents
+
+\addcontentsline{toc}{chapter}{LIST OF FIGURES}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% \input{abbr}
+\clearpage
+\pagenumbering{arabic}
+\setcounter{page}{1}
+\input{ch1}
+\input{ch2}
+\input{ch3}
+\input{ch4}
+\input{ch5}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\clearpage
+\addcontentsline{toc}{chapter}{REFERENCES}
+\setcitestyle{numbers}
+
+\begin{thebibliography}{99}
+
+% Core IEEE Papers (Your Main References)
+\bibitem{ieee_geolocation_2025}
+``Geo-Location based Attendance Tracking and Face Recognition System,'' \emph{3rd International Conference on Self Sustainable Artificial Intelligence Systems}, IEEE, 2025. Available: \url{https://ieeexplore.ieee.org/abstract/document/11080972}
+
+\bibitem{ieee_antispoof_2025}
+``Secure Attendance Tracking with Facial Recognition and Anti-Spoofing Technique,'' IEEE, 2025. Available: \url{https://ieeexplore.ieee.org/document/11070977}
+
+\bibitem{ieee_fakeface_2025}
+``Intelligent Attendance System with Fake Face Prevention Using Real-Time Database Integration,'' IEEE, 2025. Available: \url{https://ieeexplore.ieee.org/document/11042865}
+
+\bibitem{ieee_deeplearning_2024}
+``Secure Face Track: A Deep Learning-Powered Attendance Automation,'' IEEE, 2024. Available: \url{https://ieeexplore.ieee.org/document/10560381}
+
+% Recent 2024-2025 System Architecture & Security Papers
+\bibitem{jetir_ai_geo_2025}
+``An AI-Powered Geolocation-Based Smart Attendance System for Remote Workforce Management and Real-Time Monitoring,'' \emph{Journal of Emerging Technologies and Innovative Research (JETIR)}, 2025. Available: \url{https://www.jetir.org/papers/JETIRGW06034.pdf}
+
+\bibitem{mdpi_gnss_2025}
+``Global Navigation Satellite System Spoofing Attack Detection Using Receiver Independent Exchange Format Data and LSTM,'' \emph{Information}, MDPI, 2025. Available: \url{https://www.mdpi.com/2078-2489/16/6/502}
+
+\bibitem{ijprems_geofence_2025}
+``Smart Attendance System Using Geofencing and Face Recognition,'' \emph{International Journal of Progressive Research in Engineering Management and Science (IJPREMS)}, 2025. Available: \url{https://www.ijprems.com/ijprems-paper/smart-attendance-system-using-geofencing-and-face-recognition}
+
+\bibitem{springer_sensor_2024}
+``Smartphone-Sensor-Based Human Activities Classification for Forensics,'' \emph{Journal of Electrical Systems and Information Technology}, Springer, 2024. Available: \url{https://d-nb.info/1347148272/34}
+
+\bibitem{ion_time_2025}
+``Assisted NMA with Secure Time Synchronization on Android Smartphones,'' \emph{ION GNSS+}, Institute of Navigation, 2025.
+
+\bibitem{ijsrem_liveness_2025}
+``AI-Driven Secure Real-Time Facial Recognition Attendance System with Anti-Spoofing Measures,'' \emph{International Journal of Scientific Research in Engineering and Management (IJSREM)}, 2025. Available: \url{https://ijsrem.com/download/ai-driven-secure-real-time-facial-recognition-attendance-system-with-anti-spoofing-measures/}
+
+% Sensor Fusion, Geofencing Logic, and Theoretical Backing
+\bibitem{rg_gps_accel}
+``GPS Spoofing Detection using Accelerometers and Performance Analysis,'' ResearchGate. Available: \url{https://www.researchgate.net/publication/277947235_GPS_Spoofing_Detection_using_Accelerometers_and_Performance_Analysis_with_Probability_of_Detection}
+
+\bibitem{ijsret_geofencing}
+``Smart Attendance System Using Location (Geofencing Logic),'' \emph{International Journal of Scientific Research \& Engineering Trends (IJSRET)}. Available: \url{https://ijsret.com/wp-content/uploads/IJSRET_V11_issue6_104.pdf}
+
+\bibitem{ijarsct_antispoofing}
+``Face Recognition Attendance System with Anti-Spoofing Detection,'' \emph{International Journal of Advanced Research in Science, Communication and Technology (IJARSCT)}. Available: \url{https://ijarsct.co.in/Paper25839.pdf}
+
+\bibitem{utaustin_gps}
+``GPS Spoofing Detection via Dual-Receiver Correlation,'' \emph{Radionav Lab}, UT Austin. Available: \url{https://radionavlab.ae.utexas.edu/images/stories/files/papers/Dual_Receiver_Correlation.pdf}
+
+\end{thebibliography}
+\end{document}
+
+
+
+
+

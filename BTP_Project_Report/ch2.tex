@@ -1,0 +1,87 @@
+\chapter{Literature Review}
+
+The development of secure, mobile-first attendance systems lies at the intersection of geographical information systems (GIS), biometric authentication, and mobile platform security. This chapter reviews existing research and technological approaches related to attendance systems that combine geo-location verification with facial recognition. It also examines current methods used to prevent location spoofing and biometric fraud in mobile environments.
+
+\section{Geo-Location and Facial Recognition Integration for Attendance}
+
+\subsection{Key Contributions and Methodology}
+
+Recent advancements in attendance management systems favor hybrid authentication models to address the limitations of single-factor verification. Research such as the \textit{Geo-Location Based Attendance Tracking and Face Recognition System} (IEEE, 2024/2025) highlights the effectiveness of combining geographical boundaries with biometric identity verification.
+
+In these systems, a virtual geographical boundary known as a geofence is defined using coordinates (latitude and longitude) along with a specified radius. When a user's device enters the geofenced region, the system allows the user to initiate the attendance process. A facial recognition module then captures an image of the user and compares it with images stored in a pre-registered database.
+
+This two-step authentication mechanism ensures that attendance is recorded only when the correct individual is physically present within the authorized location. The combination of spatial verification and biometric identity confirmation significantly improves accountability compared to traditional manual or single-factor attendance systems.
+
+\subsection{Limitations and Gaps}
+
+Despite the improvements offered by integrating GPS with facial recognition, many existing systems suffer from important security weaknesses. A major limitation is the implicit trust placed on the client device. Most implementations rely on high-level API calls to retrieve location data, making them vulnerable to GPS spoofing applications that inject false coordinates at the operating system level.
+
+Additionally, many systems do not implement secure temporal verification. Since they depend on the device's local clock for timestamp validation, users can manipulate the device time to bypass time-based attendance restrictions. As a result, these systems remain susceptible to location and time manipulation attacks.
+
+\section{Liveness Detection and Hardware-Level Anti-Spoofing}
+
+\subsection{Key Contributions and Methodology}
+
+To counter biometric proxy attacks—where an attacker presents a photograph or recorded video of the authorized user—researchers have developed various liveness detection techniques. Studies such as \textit{Secure Attendance Tracking with Facial Recognition and Anti-Spoofing Technique} and \textit{Secure Face Track: A Deep Learning-Powered Attendance Automation} propose robust frameworks to verify the presence of a real human subject.
+
+These systems typically rely on real-time camera frame analysis combined with deep learning models. Two major approaches are commonly explored:
+
+\begin{itemize}
+
+\item \textbf{Active Liveness Detection:} The system requires users to perform random actions such as blinking, smiling, or turning their head. These dynamic interactions help confirm that the subject is physically present.
+
+\item \textbf{Passive Liveness Detection:} Deep learning models, particularly Convolutional Neural Networks (CNNs), analyze visual features such as texture patterns, depth cues, and micro-reflections to distinguish between real human skin and spoofing artifacts like digital screens or printed photographs.
+
+\end{itemize}
+
+These models are often embedded directly within mobile applications to process camera frames with minimal delay, enabling near real-time authentication.
+
+\subsection{Limitations and Gaps}
+
+Although biometric-focused systems are effective at preventing facial spoofing, they often treat location and temporal validation as secondary concerns. Many research implementations assume that the authentication process occurs in a controlled environment where device integrity is guaranteed.
+
+Furthermore, deploying complex deep learning models directly on mobile devices can introduce performance challenges. High computational requirements may lead to increased battery consumption, higher latency, and compatibility issues across devices with varying hardware capabilities. Without careful optimization, such systems may struggle to perform reliably in real-world mobile environments.
+
+\section{Research Gap Identification and Positioning}
+
+\subsection{Specific Research Gap}
+
+A review of the existing literature reveals that most mobile attendance solutions address security in isolated domains rather than through a comprehensive strategy. Some systems focus primarily on accurate geofencing, while others emphasize facial recognition or biometric liveness detection.
+
+However, few systems address the complete range of security threats simultaneously. The primary research gap lies in the absence of a unified architecture that protects against the three major attack vectors affecting mobile attendance systems:
+
+\begin{itemize}
+
+\item \textbf{Spatial Spoofing:} Manipulating device location using mock location providers or GPS spoofing tools.
+
+\item \textbf{Temporal Spoofing:} Altering the device's local time to bypass time-based attendance restrictions.
+
+\item \textbf{Identity Spoofing:} Using photographs, recorded videos, or digital screens to bypass facial recognition systems.
+
+\end{itemize}
+
+Existing solutions rarely combine operating system level spoofing detection (such as querying Android's \texttt{isFromMockProvider} flags), secure Network Time Protocol (NTP) synchronization, and biometric liveness detection within a single integrated client-server architecture.
+
+\section{Contribution of This Research}
+
+This research aims to address the identified limitations by proposing a holistic, multi-layered attendance security framework developed using native Android technologies. The major contributions of this work include:
+
+\begin{itemize}
+
+\item \textbf{Unified Threat Mitigation:} Integration of operating system level mock location detection, secure NTP-based time validation, and real-time CameraX-based liveness detection within a single authentication pipeline.
+
+\item \textbf{Cryptographic Device Binding:} Implementation of hardware-backed RSA key generation using the Android Keystore, permanently binding a user's session to their specific physical device to thwart session hijacking and device cloning.
+
+\item \textbf{Zero-Trust Backend Validation:} Implementation of a secure backend verification process where spatial, temporal, biometric, and cryptographic data received from the mobile client are sequentially and independently validated.
+
+\item \textbf{Offline Resilience and Continuous Monitoring:} Use of Android \texttt{WorkManager} and DataStore to securely queue offline attendance payloads, paired with OS-level \texttt{GeofenceReceiver} triggers for automated background check-outs and periodic tracking.
+
+\item \textbf{Administrative Oversight:} A dedicated React-based web dashboard offering real-time geofence mapping, manual log overrides, and instantaneous device revocation capabilities.
+
+\end{itemize}
+
+\section{The Need for Offline Redundancy}
+
+A secondary gap frequently observed in the literature is the assumption of continuous, high-bandwidth network availability. Traditional mobile attendance systems require an unbroken connection to the central server to validate temporal data and transmit biometric images. However, real-world organizational environments—such as underground transit facilities, remote construction sites, and heavily shielded server rooms—often suffer from severe network degradation.
+
+When systems fail to account for these environmental variables, employees are unfairly penalized for infrastructure deficiencies outside their control. Recent discussions in fault-tolerant distributed systems highlight the necessity of asynchronous synchronization queues. By caching signed cryptographic data locally and transmitting it only when network conditions stabilize, modern architectures can achieve true operational resilience without sacrificing security. The TruPresence architecture integrates this philosophy directly into its core design through the Android DataStore and WorkManager APIs, completely addressing the offline-availability gap present in earlier research.

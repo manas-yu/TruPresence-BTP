@@ -147,6 +147,8 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
                     step = AuthStep.DONE
                 )
             }
+            // Trigger offline sync in case there were queued payloads blocked by an expired session
+            com.example.trupresence.service.OfflineSyncWorker.schedule(ctx)
         }
     }
 

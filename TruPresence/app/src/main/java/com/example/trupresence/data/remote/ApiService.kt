@@ -221,8 +221,18 @@ object RetrofitClient {
             HttpLoggingInterceptor.Level.NONE
     }
 
+    private val authInterceptor = okhttp3.Interceptor { chain ->
+        val request = chain.request()
+        val response = chain.proceed(request)
+        if (response.code == 401) {
+            com.example.trupresence.data.local.TokenStore.emitSessionExpired()
+        }
+        response
+    }
+
     private val okHttpClient = OkHttpClient.Builder()
         .addInterceptor(loggingInterceptor)
+        .addInterceptor(authInterceptor)
         .connectTimeout(30, TimeUnit.SECONDS)
         .readTimeout(30, TimeUnit.SECONDS)
         .writeTimeout(30, TimeUnit.SECONDS)

@@ -153,6 +153,16 @@ export default function Users() {
     fetchUsers() // Refresh list
   }
 
+  async function handleUnbind(userId, userName) {
+    if (!window.confirm(`Are you sure you want to revoke the bound device for ${userName}? They will be required to re-bind on their next login.`)) return;
+    try {
+      await api.unbindDevice(userId);
+      fetchUsers();
+    } catch (err) {
+      alert(err.response?.data?.message || 'Failed to unbind device.');
+    }
+  }
+
   const filtered = users.filter(u =>
     u.name.toLowerCase().includes(search.toLowerCase()) ||
     u.email.toLowerCase().includes(search.toLowerCase())
@@ -239,9 +249,17 @@ export default function Users() {
                   </td>
                   <td className="px-4 py-3">
                     {u.device_bound ? (
-                      <span className="text-success text-xs flex items-center gap-1">
-                        <span>●</span> Bound
-                      </span>
+                      <div className="flex items-center gap-2">
+                        <span className="text-success text-xs flex items-center gap-1">
+                          <span>●</span> Bound
+                        </span>
+                        <button
+                          onClick={() => handleUnbind(u.user_id, u.name)}
+                          className="text-[10px] uppercase font-bold tracking-wider text-danger/80 hover:text-danger hover:bg-danger/10 px-2 py-1 rounded transition"
+                        >
+                          Revoke
+                        </button>
+                      </div>
                     ) : (
                       <span className="text-muted text-xs">Not bound</span>
                     )}

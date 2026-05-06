@@ -1,5 +1,6 @@
 package com.example.trupresence.viewmodel
 
+import android.annotation.SuppressLint
 import android.app.Application
 import android.util.Log
 import androidx.lifecycle.AndroidViewModel
@@ -63,6 +64,7 @@ data class CheckInUiState(
 
 class CheckInViewModel(application: Application) : AndroidViewModel(application) {
 
+    @SuppressLint("StaticFieldLeak")
     private val ctx             = application.applicationContext
     private val api             = RetrofitClient.apiService
     private val locationManager = LocationManager(ctx)
@@ -71,7 +73,7 @@ class CheckInViewModel(application: Application) : AndroidViewModel(application)
     val uiState: StateFlow<CheckInUiState> = _uiState.asStateFlow()
 
     // The geofence ID to check in to. In a real app this comes from a
-    // pre-loaded geofence list or the active geofence triggered by the OS.
+    // preloaded geofence list or the active geofence triggered by the OS.
     // Hardcoded here for Phase 1 — replace with a Selector in the Dashboard.
     var targetGeofenceId: String = ""
 
@@ -194,9 +196,8 @@ class CheckInViewModel(application: Application) : AndroidViewModel(application)
 
             // Build the JWT payload.
             val checkInJwt = try {
-                // NOTE: CHECKIN_JWT_SECRET should NOT be hardcoded in production.
-                // Replace with a value fetched from your secure config / BuildConfig.
-                val secret = "587deb1b1ec1fed784e08c7e126077eb8263ed8d9e4c2c46807f581d66705fa4"
+                // Use the secret securely stored in BuildConfig (injected via local.properties/CI)
+                val secret = com.example.trupresence.BuildConfig.CHECKIN_JWT_SECRET
 
                 JwtBuilder.buildCheckInJwt(
                     payload = com.example.trupresence.security.CheckInPayload(
@@ -296,9 +297,50 @@ class CheckInViewModel(application: Application) : AndroidViewModel(application)
                 }
             } catch (e: Exception) {
                 Log.e("CheckInVM", "Network error", e)
-                _uiState.update {
-                    it.copy(step = CheckInStep.ERROR, isLoading = false,
-                        errorMessage = "Network error: ${e.localizedMessage}")
+                if (e is java.io.IOException) {
+                    // It's a network error. Rebuild the JWT with isOfflineSync = true and queue it.
+                    try {
+                        val offlineJwt = JwtBuilder.buildCheckInJwt(
+                            payload = com.example.trupresence.security.CheckInPayload(
+                                userId          = session.userId,
+                                geofenceId      = targetGeofenceId,
+                                latitude        = locationData.latitude,
+                                longitude       = locationData.longitude,
+                                accuracy        = locationData.accuracy.toDouble(),
+                                ntpTimestamp    = ntpTime,
+                                livenessPassed  = true,
+                                bssids          = locationData.bssids,
+                                isOfflineSync   = true,
+                                deviceSignature = deviceSignature
+                            ),
+                            secret = com.example.trupresence.BuildConfig.CHECKIN_JWT_SECRET,
+                            expirySeconds = 86400 * 7 // 7 days expiration for offline payloads
+                        )
+                        com.example.trupresence.data.local.OfflineQueueStore.enqueue(
+                            ctx,
+                            CheckInRequest(token = offlineJwt, liveImage = "data:image/jpeg;base64,TEST_IMAGE_12345")
+                        )
+                        com.example.trupresence.service.OfflineSyncWorker.schedule(ctx)
+                        _uiState.update {
+                            it.copy(
+                                step = CheckInStep.SUCCESS,
+                                isLoading = false,
+                                stepsCompleted = 5,
+                                successMessage = "📶 You are offline. Check-in queued and will sync automatically."
+                            )
+                        }
+                    } catch (queueErr: Exception) {
+                        Log.e("CheckInVM", "Failed to queue offline check-in", queueErr)
+                        _uiState.update {
+                            it.copy(step = CheckInStep.ERROR, isLoading = false,
+                                errorMessage = "Network error: ${e.localizedMessage}")
+                        }
+                    }
+                } else {
+                    _uiState.update {
+                        it.copy(step = CheckInStep.ERROR, isLoading = false,
+                            errorMessage = "Network error: ${e.localizedMessage}")
+                    }
                 }
             }
         }

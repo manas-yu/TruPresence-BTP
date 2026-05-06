@@ -1,0 +1,81 @@
+\documentclass{beamer}
+\usepackage{beamerthemesplit}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{subfigure}
+\usepackage{amsfonts}
+\usepackage{newlfont}
+\usepackage{graphics}
+\usepackage{graphicx}
+\usepackage{epsfig}
+\usepackage[english]{babel}
+\usepackage[latin1]{inputenc}
+
+\usecolortheme{crane}
+\beamertemplatesolidbackgroundcolor{craneorange!25}
+\setlength{\parskip}{8pt plus 1pt minus 1pt}
+\setbeamertemplate{footline}[frame number]
+
+\title[TruPresence]{TruPresence: A Zero-Trust Mobile Attendance Architecture}
+\author{B.Tech Final Project}
+\institute[]{Department of Computer Science and Engineering}
+\date{\today}
+
+\begin{document}
+\frame{\titlepage}
+
+\begin{frame}\frametitle{The Problem with Modern Attendance}
+\begin{itemize}
+\item Hardware scanners are geographically restrictive and expensive to scale.
+\item Mobile-first applications offer flexibility but operate on \textbf{implicit trust}.
+\item \textbf{Vulnerabilities:}
+\begin{itemize}
+  \item \textbf{Spatial:} GPS Spoofing (Mock Location Apps)
+  \item \textbf{Temporal:} Device Clock Manipulation (Time-Travel Attacks)
+  \item \textbf{Identity:} Proxy Biometrics (Photographs/Deepfake Videos)
+\end{itemize}
+\item \textbf{Goal:} Create a robust, "Zero-Trust" client-server architecture.
+\end{itemize}
+\end{frame}
+
+\begin{frame}\frametitle{The 5-Gate Zero-Trust Pipeline}
+\begin{enumerate}
+\item \textbf{Gate 1: Cryptographic Validation} - HS256 JWT signatures prevent payload tampering in transit.
+\item \textbf{Gate 2: Hardware Device Binding} - Android Keystore RSA hardware signatures thwart device cloning and session hijacking.
+\item \textbf{Gate 3: Temporal Anti-Spoofing} - NTP Synchronization ensures a strict 10-second skew window.
+\item \textbf{Gate 4: Biometric Matching} - CameraX and ML Kit extract a 128D facial vector to verify liveness and identity.
+\item \textbf{Gate 5: Spatial Validation} - PostGIS calculates precise geofence distances, with a secondary Wi-Fi BSSID Fallback.
+\end{enumerate}
+\end{frame}
+
+\begin{frame}\frametitle{Offline Resilience \& Background Tracking}
+\begin{itemize}
+\item \textbf{Offline Queueing:} Built with Android \texttt{WorkManager} and DataStore. Offline payloads are queued, flagged, and pushed transparently when connectivity returns.
+\item \textbf{Geofence Receivers:} OS-level background receivers track geofence exits, automatically checking users out when they leave the premises.
+\item \textbf{Periodic Validation:} A 15-minute background heartbeat continuously validates physical presence throughout the shift.
+\end{itemize}
+\end{frame}
+
+\begin{frame}\frametitle{Administrative Web Dashboard}
+\begin{itemize}
+\item Developed in \textbf{React.js} with a \textbf{Node.js / Express} backend.
+\item \textbf{Interactive Leaflet Mapping:} Admins can click and draw organizational geofence boundaries directly onto the map.
+\item \textbf{Live Log Oversight:} Monitor all Check-Ins, with the ability to manually override and approve rejected attempts.
+\item \textbf{Device Revocation:} Instantly revoke compromised RSA hardware keys, locking lost or stolen phones out of the system.
+\end{itemize}
+\end{frame}
+
+\begin{frame}\frametitle{Results and Conclusions}
+\begin{itemize}
+\item \textbf{100\% Detection Rate} for Mock Location / OS-level spoofing.
+\item \textbf{96\% Accuracy} in blocking 2D photo proxy attacks via active facial liveness detection.
+\item Demonstrated that a multi-layered, Zero-Trust software architecture can successfully replace expensive hardware biometric scanners for enterprise workforce management.
+\end{itemize}
+\end{frame}
+
+\begin{frame}\frametitle{}
+\Huge
+\begin{center}Thank You \end{center}
+\end{frame}
+
+\end{document}

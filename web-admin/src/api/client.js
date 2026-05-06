@@ -74,6 +74,9 @@ export const api = {
 
   createUser: (data) =>
     client.post('/admin/users', data),
+
+  unbindDevice: (userId) =>
+    client.post(`/admin/users/${userId}/unbind`),
 }
 
 export default client

@@ -147,6 +147,16 @@ object TokenStore {
                 geofenceRadiusMeters = prefs[KEY_GEOFENCE_RADIUS] ?: 200
             )
         }
+
+    // ════════════════════════════════════════════════════════════════════════════
+    // C) Session Expiration Event Bus
+    // ════════════════════════════════════════════════════════════════════════════
+    private val _sessionExpiredEvent = kotlinx.coroutines.flow.MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    val sessionExpiredEvent: kotlinx.coroutines.flow.SharedFlow<Unit> = _sessionExpiredEvent
+
+    fun emitSessionExpired() {
+        _sessionExpiredEvent.tryEmit(Unit)
+    }
 }
 
 // ── Data models ───────────────────────────────────────────────────────────────

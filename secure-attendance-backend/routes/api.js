@@ -41,7 +41,7 @@ const { getAllGeofences,
         deleteGeofence }      = require('../controllers/adminGeofenceController');
 const { getStats,
         getUsers }            = require('../controllers/adminStatsController');
-const { createUser }          = require('../controllers/adminUserController');
+const { createUser, unbindUserDevice }          = require('../controllers/adminUserController');
 
 // --- Middleware ---
 const { authenticate }        = require('../middleware/authMiddleware');
@@ -164,10 +164,11 @@ router.delete('/admin/geofences/:id',authenticate, requireRole('admin', 'manager
  * GET /api/admin/stats  — Dashboard KPI cards
  * GET /api/admin/users  — User list with device binding status
  * POST /api/admin/users — Create new user
+ * POST /api/admin/users/:userId/unbind - Admin device unbind
  */
 router.get('/admin/stats', authenticate, requireRole('admin', 'manager'), getStats);
 router.get('/admin/users', authenticate, requireRole('admin', 'manager'), getUsers);
 router.post('/admin/users', authenticate, requireRole('admin', 'manager'), createUser);
-
+router.post('/admin/users/:userId/unbind', authenticate, requireRole('admin', 'manager'), unbindUserDevice);
 
 module.exports = router;
