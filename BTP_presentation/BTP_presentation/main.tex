@@ -1,0 +1,437 @@
+%---------------------------------------------
+%    PACKAGES AND THEMES
+%---------------------------------------------
+
+\documentclass[aspectratio=169,xcolor=dvipsnames,9pt]{beamer}
+\usetheme{SimpleDarkBlue}
+
+\usepackage{hyperref}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric, arrows.meta, positioning, calc, fit}
+\usepackage{epstopdf}
+
+%--- Custom tiny font size for graph labels ---
+\newcommand{\tinier}{\fontsize{6pt}{7pt}\selectfont}
+
+%--- Global TikZ Styles to avoid parameter issues in Beamer frames ---
+\tikzset{
+    point/.style={circle, fill=#1, inner sep=1.5pt},
+    point/.default={black},
+    arrow/.style={-{Stealth[length=1.5mm]}, thick},
+    dasharrow/.style={-{Stealth[length=1.5mm]}, thick, dashed, red!70}
+}
+
+%--- College logo on top-right corner of every slide ---
+\addtobeamertemplate{frametitle}{}{%
+    \begin{tikzpicture}[remember picture,overlay]
+        \node[anchor=north east,yshift=2pt] at (current page.north east) {%
+            \includegraphics[height=0.8cm]{images/iiitm.eps}};
+    \end{tikzpicture}
+}
+
+%--- Fix: override block templates to remove black title bars ---
+\setbeamertemplate{block begin}{%
+  \par\vskip\medskipamount%
+  \begin{beamercolorbox}[colsep*=.75ex]{block title}%
+    \usebeamerfont*{block title}\insertblocktitle%
+  \end{beamercolorbox}%
+  \nointerlineskip\vskip-0.5pt%
+  \usebeamerfont{block body}%
+  \begin{beamercolorbox}[colsep*=.75ex,vmode]{block body}%
+    \vskip-.75ex\vbox{}%
+}
+\setbeamertemplate{block end}{%
+  \end{beamercolorbox}\vskip\smallskipamount%
+}
+\setbeamertemplate{block alerted begin}{%
+  \par\vskip\medskipamount%
+  \begin{beamercolorbox}[colsep*=.75ex]{block title alerted}%
+    \usebeamerfont*{block title alerted}\insertblocktitle%
+  \end{beamercolorbox}%
+  \nointerlineskip\vskip-0.5pt%
+  \usebeamerfont{block body alerted}%
+  \begin{beamercolorbox}[colsep*=.75ex,vmode]{block body alerted}%
+    \vskip-.75ex\vbox{}%
+}
+\setbeamertemplate{block alerted end}{%
+  \end{beamercolorbox}\vskip\smallskipamount%
+}
+\setbeamertemplate{block example begin}{%
+  \par\vskip\medskipamount%
+  \begin{beamercolorbox}[colsep*=.75ex]{block title example}%
+    \usebeamerfont*{block title example}\insertblocktitle%
+  \end{beamercolorbox}%
+  \nointerlineskip\vskip-0.5pt%
+  \usebeamerfont{block body example}%
+  \begin{beamercolorbox}[colsep*=.75ex,vmode]{block body example}%
+    \vskip-.75ex\vbox{}%
+}
+\setbeamertemplate{block example end}{%
+  \end{beamercolorbox}\vskip\smallskipamount%
+}
+
+%--------------------------------------
+%    TITLE PAGE
+%--------------------------------------
+
+\titlegraphic{\includegraphics[height=1.4cm]{images/iiitm.eps}}
+
+\title[TruPresence Attendance]{TruPresence: A Zero-Trust Mobile Attendance Architecture}
+\subtitle{B.Tech Project Presentation}
+
+\author{Aditya Kumar Singh (2022IMG-005)}
+
+\institute
+{
+    Under the supervision of \textbf{Prof.\ Kiran Kumar Pattanaik} \\[4pt]
+    Department of Information Technology \\
+    ABV Indian Institute of Information Technology and Management, Gwalior
+}
+\date{2026}
+
+%----------------------------------------
+%    PRESENTATION SLIDES
+%----------------------------------------
+
+\begin{document}
+
+% ---- Slide 1: Title ----
+\begin{frame}
+    \titlepage
+\end{frame}
+
+% ---- Slide 2: Problem & Motivation ----
+\begin{frame}{Problem \& Motivation}
+    \begin{columns}[T]
+        \column{0.55\textwidth}
+        Modern enterprise workforce management demands flexibility. While traditional hardware biometric scanners are secure, they are \textbf{geographically restrictive} and expensive to deploy at scale.
+
+        \vspace{0.4em}
+        The transition to mobile-first attendance applications has introduced critical security vulnerabilities because standard apps operate on a paradigm of \textbf{implicit trust}.
+
+        \vspace{0.4em}
+        \textbf{Security Dimensions at Risk:}
+        \begin{itemize}
+            \item \textbf{Spatial:} GPS coordinates manipulated via Mock Location tools
+            \item \textbf{Temporal:} Device clocks altered to bypass shift windows
+            \item \textbf{Identity:} 2D photographs or video deepfakes tricking the camera
+            \item \textbf{Reliability:} App failures during poor network connectivity
+        \end{itemize}
+
+        \column{0.42\textwidth}
+        \centering
+        \begin{tikzpicture}[scale=0.88,
+            dbrow/.style={rectangle, draw, fill=blue!8, text width=2.4cm, minimum height=0.55cm, align=center, font=\scriptsize, rounded corners=2pt},
+            shipbox/.style={rectangle, draw, fill=orange!15, text width=1.9cm, minimum height=0.55cm, align=center, font=\scriptsize\bfseries, rounded corners=2pt},
+            arrow/.style={-{Stealth[length=2mm]}, thick},
+            label/.style={font=\tiny\itshape, text=gray}
+        ]
+            \node[label] at (0, 2.2) {Implicit Trust Failure};
+            \node[dbrow] (d1) at (0, 1.5) {Employee Home};
+            \node[shipbox, right=1.1cm of d1, yshift=0cm] (ship) {Corporate Geofence};
+            \draw[arrow, color=red!70, dashed] (d1.east) -- (ship.west) node[midway, above, font=\tiny] {GPS Spoofed};
+            \node[label, text=red!70, text width=2.4cm, align=center] at (1.1, 0.4) {Fake check-ins from unauthorized locations};
+        \end{tikzpicture}
+
+        \vspace{0.5em}
+        \begin{alertblock}{The Solution}
+            \footnotesize Develop a "Zero-Trust" client-server architecture that independently cross-verifies all context vectors.
+        \end{alertblock}
+    \end{columns}
+\end{frame}
+
+% ---- Slide 3: Vulnerabilities ----
+\begin{frame}{Vulnerabilities in Traditional Mobile Apps}
+    \begin{columns}[T]
+        \column{0.33\textwidth}
+        \centering
+        {\small\textbf{Spatial Spoofing}}\\[0.3em]
+        \begin{tikzpicture}[scale=0.52]
+            \draw[arrow] (0,0) -- (5,0) node[right] {\tinier X};
+            \draw[arrow] (0,0) -- (0,4.5) node[above] {\tinier Y};
+            \node[point=blue] (p1) at (1,1) {};
+            \node[point=red] (p2) at (4,4) {};
+            \draw[dasharrow] (p1) -- (p2);
+            \node[font=\tinier, blue, below] at (1,1) {Actual};
+            \node[font=\tinier, red, right] at (4,4) {Spoofed};
+            \fill[orange!20, opacity=0.5] (4,4) circle (1cm);
+        \end{tikzpicture}
+        \\[0.2em]
+        {\scriptsize Developer tools overriding GPS API}
+
+        \column{0.33\textwidth}
+        \centering
+        {\small\textbf{Temporal Spoofing}}\\[0.3em]
+        \begin{tikzpicture}[scale=0.52]
+            \draw[arrow] (0,2) -- (6,2);
+            \node[point=red] at (2,2) {};
+            \node[point=blue] at (5,2) {};
+            \node[font=\tinier, red, above] at (2,2) {Spoofed: 09:00};
+            \node[font=\tinier, blue, below] at (5,2) {Actual: 11:30};
+            \draw[dasharrow, bend right=45] (5,1.8) to (2,1.8);
+        \end{tikzpicture}
+        \\[0.2em]
+        {\scriptsize Altering OS-level local time}
+
+        \column{0.33\textwidth}
+        \centering
+        {\small\textbf{Identity Spoofing}}\\[0.3em]
+        \begin{tikzpicture}[scale=0.52]
+            \draw[thick, rounded corners] (0,0) rectangle (3,4);
+            \node[font=\tinier] at (1.5,3.5) {Screen / Photo};
+            \draw[fill=blue!20] (1.5, 1.5) circle (1cm);
+            \node[font=\tinier] at (1.5,1.5) {Face};
+        \end{tikzpicture}
+        \\[0.2em]
+        {\scriptsize 2D Replay attack on camera}
+    \end{columns}
+
+    \vspace{0.5em}
+    \begin{block}{The Threat Model}
+        An attacker can root the device, intercept network requests, fake system APIs, and alter timestamps. TruPresence assumes the device is inherently compromised and relies on cryptographic and independent external validation.
+    \end{block}
+\end{frame}
+
+% ---- Slide 4: User Flow ----
+\begin{frame}{TruPresence User Validation Flow}
+    \centering
+    \begin{tikzpicture}[
+        node distance=0.6cm and 0.7cm,
+        block/.style={rectangle, draw=DarkBlue, fill=blue!8, text width=2.6cm, minimum height=0.6cm, align=center, rounded corners=3pt, font=\scriptsize},
+        decision/.style={diamond, draw=DarkBlue, fill=orange!10, text width=1.5cm, minimum height=0.5cm, align=center, aspect=2, font=\scriptsize},
+        io/.style={rectangle, draw=DarkBlue, fill=green!12, text width=3.0cm, minimum height=0.6cm, align=center, rounded corners=3pt, font=\scriptsize\bfseries},
+        arrow/.style={-{Stealth[length=2mm]}, thick, DarkBlue},
+    ]
+        % Row 1
+        \node[block] (start) {1. Cryptographic Bind\\(Keystore RSA Pair)};
+        \node[block, right=of start] (time) {2. Temporal Sync\\(TrueTime SNTP)};
+        \node[block, right=of time] (space) {3. Spatial Check\\(Fused Location)};
+        
+        % Row 2
+        \node[block, below=0.6cm of space] (face) {4. Active Liveness\\(CameraX ML Kit)};
+        \node[block, below=0.6cm of time] (payload) {5. Generate Payload\\(JWT + RSA Sign)};
+        
+        % Row 3
+        \node[decision, below=0.5cm of payload] (net) {Network?};
+        
+        % Row 4
+        \node[block, below left=0.6cm and 0.2cm of net] (queue) {6. Offline Queue\\(WorkManager)};
+        \node[io, below right=0.6cm and 0.2cm of net] (backend) {7. Node.js Backend\\(5-Gate Auth)};
+
+        % Arrows
+        \draw[arrow] (start) -- (time);
+        \draw[arrow] (time) -- (space);
+        \draw[arrow] (space) -- (face);
+        \draw[arrow] (face) -- (payload);
+        \draw[arrow] (payload) -- (net);
+        
+        \draw[arrow] (net.west) -| node[above, near start, font=\tinier] {No} (queue.north);
+        \draw[arrow] (net.east) -| node[above, near start, font=\tinier] {Yes} (backend.north);
+        \draw[arrow] (queue.east) -- node[above, font=\tinier] {Sync on restore} (backend.west);
+
+        % Small descriptive labels
+        \node[font=\tinier\itshape, below=0.05cm of start] {Prevents session hijack};
+        \node[font=\tinier\itshape, below=0.05cm of time] {Defeats time-travel};
+        \node[font=\tinier\itshape, below=0.05cm of space] {Mock location check};
+        \node[font=\tinier\itshape, below=0.05cm of face] {Blinking/Head rotation};
+    \end{tikzpicture}
+\end{frame}
+
+% ---- Slide 5: The 5-Gate Pipeline ----
+\begin{frame}{Backend Validation: The 5-Gate Zero-Trust Pipeline}
+    \vspace*{-0.5em}
+    \begin{columns}[T]
+        \column{0.50\textwidth}
+        \begin{block}{Gate 1: Cryptographic Validation}
+            \footnotesize Validates the \textbf{HS256 JWT signature} using a backend shared secret. Prevents payload tampering in transit.
+        \end{block}
+
+        \vspace{0.15em}
+        \begin{block}{Gate 2: Hardware Device Binding}
+            \footnotesize Validates the inner \textbf{RSA hardware signature} against the user's public key stored in PostgreSQL. Defeats device cloning.
+        \end{block}
+
+        \vspace{0.15em}
+        \begin{block}{Gate 3: Temporal Anti-Spoofing}
+            \footnotesize Compares the embedded NTP timestamp against the server clock. A \textbf{10-second skew window} defeats replay attacks.
+        \end{block}
+
+        \column{0.47\textwidth}
+        \begin{block}{Gate 4: Biometric Matching}
+            \footnotesize Validates the active liveness flag and compares the 128D facial vector against stored embeddings.
+        \end{block}
+
+        \vspace{0.15em}
+        \begin{block}{Gate 5: Spatial Validation (PostGIS)}
+            \footnotesize Uses Haversine calculations inside PostgreSQL to ensure the GPS coordinates lie within the defined geofence radius.
+        \end{block}
+
+        \vspace{0.15em}
+        \begin{alertblock}{Wi-Fi BSSID Fallback}
+            \footnotesize If Gate 5 fails due to deep indoor GPS degradation, a fallback check occurs: if the scanned Wi-Fi MAC addresses match a corporate router, attendance is approved.
+        \end{alertblock}
+    \end{columns}
+\end{frame}
+
+% ---- Slide 6: Offline Resilience ----
+\begin{frame}{Offline Resilience \& Background Tracking}
+    \begin{columns}[T]
+        \column{0.48\textwidth}
+        \begin{block}{Offline Synchronization}
+            \footnotesize
+            \begin{itemize}
+                \item Uses Android \textbf{DataStore} and \textbf{WorkManager}.
+                \item Checks done in underground facilities are signed, serialized, and flagged with \texttt{is\_offline\_sync = true}.
+                \item Upon network restoration, \texttt{OfflineSyncWorker} silently pushes payloads.
+                \item The backend's Temporal Gate bypasses the strict skew limit for offline-flagged data.
+            \end{itemize}
+        \end{block}
+
+        \column{0.48\textwidth}
+        \begin{block}{Automated Background Checkout}
+            \footnotesize
+            \begin{itemize}
+                \item An OS-level \textbf{GeofenceReceiver} triggers even if the app is killed.
+                \item Automatically checks the user out when they leave the geographical boundary.
+                \item A \textbf{HeartbeatWorker} periodically pings the server every 15 minutes for continuous presence verification.
+            \end{itemize}
+        \end{block}
+    \end{columns}
+\end{frame}
+
+% ---- Slide 7: Admin Dashboard ----
+\begin{frame}{Administrative Web Dashboard}
+    \begin{columns}[c]
+        \column{0.50\textwidth}
+        Developed using \textbf{React.js} to provide central oversight to HR and IT.
+        \begin{itemize}
+            \item \textbf{Interactive Leaflet Mapping:} Admins visually draw geofence polygons, instantly updating PostGIS rules.
+            \item \textbf{Attendance Oversight:} Live feed of Check-Ins. Managers can manually override and approve rejected (e.g. \texttt{REJECTED\_SPATIAL}) logs.
+            \item \textbf{Device Revocation:} Instantly revoke compromised RSA keys, locking stolen phones out.
+        \end{itemize}
+
+        \column{0.45\textwidth}
+        \centering
+        \begin{tikzpicture}
+            \draw[thick, fill=blue!5, rounded corners] (0,0) rectangle (4,3);
+            \node[font=\tinier\bfseries] at (2,2.7) {Web Dashboard UI};
+            \fill[green!50!black] (0.5, 2) rectangle (3.5, 2.2);
+            \fill[red!50!black] (0.5, 1.6) rectangle (3.5, 1.8);
+            \fill[green!50!black] (0.5, 1.2) rectangle (3.5, 1.4);
+            \draw[fill=white, draw=gray] (0.5, 0.2) rectangle (3.5, 1.0);
+            \node[font=\tinier] at (2,0.6) {Leaflet Map View};
+        \end{tikzpicture}
+    \end{columns}
+\end{frame}
+
+% ---- Slide 8: Results ----
+\begin{frame}{Results \& Key Achievements}
+    \begin{columns}[T]
+        \column{0.52\textwidth}
+        \begin{table}
+            \centering
+            \begin{tabular}{lc}
+                \toprule
+                \textbf{Test Scenario} & \textbf{Success Rate} \\
+                \midrule
+                Developer Options Mock Location & 100\% Blocked \\
+                Time-Travel Manipulations & 100\% Blocked \\
+                2D Photo / Deepfake Replay & 96\% Blocked \\
+                Offline Data Preservation & 100\% Validated \\
+                \bottomrule
+            \end{tabular}
+        \end{table}
+
+        \vspace{0.3em}
+        \textbf{Recovery Metrics:} Offline logs sync within 4.2 seconds of cellular connection restoration.
+
+        \column{0.45\textwidth}
+        \begin{block}{Impact and Sustainability}
+            \footnotesize
+            \begin{itemize}
+                \item \textbf{Democratized Security:} Allows SMEs to implement enterprise-grade attendance using BYOD policies.
+                \item \textbf{Environmental Impact:} Eliminates the need for physical wall-mounted biometric scanners, reducing corporate carbon footprints and e-waste.
+            \end{itemize}
+        \end{block}
+    \end{columns}
+\end{frame}
+
+% ---- Slide 9: Internship Work Summary 1 ----
+\begin{frame}{Internship Work Summary (Part 1/2)}
+\vspace*{-0.5em}
+\small
+\begin{columns}[T]
+
+\column{0.50\textwidth}
+
+\textbf{Role:} Software Developer Intern \\
+\textbf{Focus:} Flutter \& Native Mobile Development
+
+\vspace{0.4em}
+
+\begin{block}{Reward Choice Flow \& Native Integration}
+\begin{itemize}\setlength{\itemsep}{2pt}
+    \item \textbf{Hybrid Architecture:} Engineered an end-to-end Reward Choice Flow embedding Flutter modules into native Android (Kotlin) and iOS (Swift) host applications.
+    \item \textbf{Pigeon API Bridge:} Utilized Pigeon Host APIs for bidirectional communication between Flutter and Native layers, ensuring smooth handoffs to native redemption screens.
+    \item \textbf{Business Impact:} Empowered users to select preferred post-transaction incentives, addressing a drop in reward claim rates (from 70\% to 45\%) by eliminating context blindness.
+\end{itemize}
+\end{block}
+
+\column{0.48\textwidth}
+
+\vspace{3em}
+
+\begin{block}{Spin the Wheel (STW) \& Cross-Sell}
+\begin{itemize}\setlength{\itemsep}{2pt}
+    \item \textbf{Strategic Nudging:} Developed a BLoC-driven "Earn Coins" cross-sell bottom sheet to funnel low-balance users into revenue-generating actions (e.g., utility payments).
+    \item \textbf{Social Proofing:} Built a data-driven, full-screen Winner Board with paginated discovery and real-time activity counters to drive aspirational motivation.
+    \item \textbf{Granular Analytics:} Implemented event instrumentation to track conversion funnels and deep scroll behavior within the Winner Board.
+\end{itemize}
+\end{block}
+
+\end{columns}
+\end{frame}
+
+% ---- Slide 10: Internship Work Summary 2 ----
+\begin{frame}{Internship Work Summary (Part 2/2)}
+
+\begin{columns}[T]
+
+\column{0.48\textwidth}
+
+\begin{block}{Daily Rewards \& Monetization}
+\begin{itemize}\setlength{\itemsep}{3pt}
+    \item \textbf{Brand Ads Monetization:} Integrated highly visible sponsored reward flows and ad placements within core daily game loops, opening new revenue streams without disrupting UX.
+    \item \textbf{Production Reliability:} Resolved critical crashes in the Daily Rewards section, fixing late-initialization issues in the slot machine game.
+    \item \textbf{State Synchronization:} Fixed complex state-sync bugs that were causing legacy voucher animations to fail.
+\end{itemize}
+\end{block}
+
+\column{0.48\textwidth}
+
+\begin{block}{UI Optimization \& Automated Testing}
+\begin{itemize}\setlength{\itemsep}{3pt}
+    \item \textbf{Scroll Stability \& Media:} Optimized video rendering logic in the Coin Store based on scroll stability. Prevented videos from repetitively restarting during scrolling, eliminating visual discontinuities.
+    \item \textbf{Maestro End-to-End Testing:} Automated complex UI testing using Maestro.
+    \item \textbf{Validation:} Rigorously validated native handoffs, claim state transitions, and edge cases across the embedded Flutter module to ensure production-ready reliability.
+\end{itemize}
+\end{block}
+
+\end{columns}
+
+\end{frame}
+
+% ---- Slide 11: Thank You ----
+\begin{frame}
+    \Huge{\centerline{\textbf{Thank You}}}
+    \vspace{1em}
+    \normalsize{\centerline{Questions?}}
+\end{frame}
+
+%--------------------------------------------------
+
+\end{document}
