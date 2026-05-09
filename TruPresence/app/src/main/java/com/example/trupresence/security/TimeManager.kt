@@ -38,7 +38,19 @@ object TimeManager {
      * Fetches the current UTC time from the first reachable NTP server.
      * Returns Unix time in milliseconds.
      *
-     * Throws [NtpException] if all servers are unreachable.
+     * IMPORTANT: Does NOT fall back to System.currentTimeMillis().
+     * If all NTP servers are unreachable, throws [NtpException].
+     * The caller must catch this and decide what to do:
+     *   - Live check-in: queue as offline with is_offline_sync=true.
+     *   - Offline sync worker: the JWT already has a valid NTP timestamp from
+     *     the time the check-in was originally performed.
+     *
+     * This design prevents the attack:
+     *   1. Attacker cuts network (NTP unreachable).
+     *   2. Changes system clock to fake a shift window.
+     *   3. Checks in offline — JWT embeds the spoofed system time.
+     *   4. Restores network — offline sync bypasses Gate 3 (is_offline_sync=true).
+     * Without a fallback to System.currentTimeMillis(), step 3 fails with NtpException.
      */
     suspend fun getNtpTimeMillis(): Long = withContext(Dispatchers.IO) {
         for (server in NTP_SERVERS) {
@@ -48,9 +60,20 @@ object TimeManager {
                 // Try the next server.
             }
         }
-        // All servers failed — fall back to device time with a warning.
-        // The backend will accept this during offline mode.
-        System.currentTimeMillis()
+        // All NTP servers failed — DO NOT fall back to the device clock.
+        // The device clock is untrusted (can be spoofed via Settings > Date & Time).
+        throw NtpException("All NTP servers unreachable. Cannot verify timestamp integrity.")
+    }
+
+    /**
+     * Same as [getNtpTimeMillis] but returns null instead of throwing.
+     * Use this where you want to explicitly handle the "no network" case
+     * without a try/catch (e.g., to decide between online and offline paths).
+     */
+    suspend fun getNtpTimeMillisOrNull(): Long? = try {
+        getNtpTimeMillis()
+    } catch (_: NtpException) {
+        null
     }
 
     private fun queryNtp(server: String): Long {

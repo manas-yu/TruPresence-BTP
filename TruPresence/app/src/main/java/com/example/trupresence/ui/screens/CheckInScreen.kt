@@ -86,6 +86,15 @@ fun CheckInScreen(
         onDispose { analyzer.release() }
     }
 
+    // Reset the liveness analyzer whenever the check-in step goes back to IDLE
+    // (i.e., after a retry/reset) so it doesn't carry over stale face detection state.
+    val step = uiState.step
+    LaunchedEffect(step) {
+        if (step == CheckInStep.IDLE) {
+            analyzer.reset()
+        }
+    }
+
     val livenessState by analyzer.uiState.collectAsStateWithLifecycle()
     val showCamera = uiState.step == CheckInStep.CHECKING_LIVENESS
 
@@ -246,7 +255,14 @@ fun CheckInScreen(
                                         shape    = RoundedCornerShape(12.dp)
                                     ) { Text("Cancel") }
                                     Button(
-                                        onClick  = { viewModel.startCheckIn() },
+                                        onClick  = {
+                                            // Full reset FIRST — clears errorMessage, stepsCompleted,
+                                            // livenessResult, and step back to IDLE.
+                                            // The LaunchedEffect above will then call analyzer.reset()
+                                            // so the face detection starts fresh on the new session.
+                                            viewModel.reset()
+                                            viewModel.startCheckIn()
+                                        },
                                         modifier = Modifier.weight(1f).height(50.dp),
                                         shape    = RoundedCornerShape(12.dp),
                                         colors   = ButtonDefaults.buttonColors(

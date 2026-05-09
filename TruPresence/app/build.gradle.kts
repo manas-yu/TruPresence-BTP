@@ -23,7 +23,7 @@ android {
         // ─── DEV ONLY: set this to your PC's local Wi-Fi IP ───────────────────
         // Find it with: ipconfig → IPv4 Address under your Wi-Fi adapter
         // Example: "http://192.168.1.105:5000/api/"
-        buildConfigField("String", "BASE_URL", "\"http://10.127.15.175:5000/api/\"")
+        buildConfigField("String", "BASE_URL", "\"http://192.168.52.45:5000/api/\"")
         
         val jwtSecret = project.findProperty("CHECKIN_JWT_SECRET")?.toString() ?: "587deb1b1ec1fed784e08c7e126077eb8263ed8d9e4c2c46807f581d66705fa4"
         buildConfigField("String", "CHECKIN_JWT_SECRET", "\"$jwtSecret\"")

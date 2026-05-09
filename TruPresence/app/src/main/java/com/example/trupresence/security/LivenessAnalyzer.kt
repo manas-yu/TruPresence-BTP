@@ -199,4 +199,16 @@ class LivenessAnalyzer(
     fun release() {
         detector.close()
     }
+
+    /**
+     * Resets all state machine variables back to the initial SEARCHING_FACE state.
+     * Call this before restarting a check-in session (e.g., after a retry)
+     * so stale blink/eye-open counters and the resultFired flag don't carry over.
+     */
+    fun reset() {
+        currentState       = LivenessState.SEARCHING_FACE
+        eyesOpenFrameCount = 0
+        resultFired        = false
+        _uiState.value     = LivenessUiState()
+    }
 }

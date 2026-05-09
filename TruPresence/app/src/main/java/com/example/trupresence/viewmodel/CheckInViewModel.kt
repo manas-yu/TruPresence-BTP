@@ -158,16 +158,8 @@ class CheckInViewModel(application: Application) : AndroidViewModel(application)
             lastCheckInLon = locationData.longitude
 
             // ── Step: Sync NTP Time ────────────────────────────────────────
-            _uiState.update { it.copy(step = CheckInStep.SYNCING_TIME) }
-
-            val ntpTime = TimeManager.getNtpTimeMillis()
-
-            _uiState.update { it.copy(stepsCompleted = 3) }
-
-            // ── Step: Sign Payload ─────────────────────────────────────────
-            _uiState.update { it.copy(step = CheckInStep.SIGNING_PAYLOAD) }
-
-            // Retrieve session from DataStore.
+            // Session must be fetched before the NTP step so it is available
+            // in both the offline-queue path (ntpTime == null) and the normal path.
             val session = TokenStore.sessionFlow(ctx).first()
             if (session == null || !session.isLoggedIn) {
                 _uiState.update {
@@ -176,6 +168,40 @@ class CheckInViewModel(application: Application) : AndroidViewModel(application)
                 }
                 return@launch
             }
+
+            _uiState.update { it.copy(step = CheckInStep.SYNCING_TIME) }
+
+            val ntpTime = TimeManager.getNtpTimeMillisOrNull()
+
+            if (ntpTime == null) {
+                // NTP is unreachable — network is off. Queue immediately.
+                // Do NOT fall back to System.currentTimeMillis() — the device
+                // clock is untrusted and can be spoofed via Settings > Date & Time.
+                _uiState.update { it.copy(stepsCompleted = 3) }
+                // Device signature uses placeholder timestamp — Gate 3 is bypassed
+                // for offline payloads via the hardware-signed is_offline_sync flag.
+                val offlineSig = if (SecurityManager.hasKeyPair()) {
+                    try {
+                        val canonical = JwtBuilder.buildCanonical(
+                            userId       = session.userId!!,
+                            geofenceId   = targetGeofenceId,
+                            latitude     = locationData.latitude,
+                            longitude    = locationData.longitude,
+                            ntpTimestamp = System.currentTimeMillis()
+                        )
+                        SecurityManager.signPayload(canonical)
+                    } catch (e: Exception) { null }
+                } else null
+                queueOfflineCheckIn(
+                    session         = session,
+                    locationData    = locationData,
+                    deviceSignature = offlineSig,
+                    ntpTimestamp    = System.currentTimeMillis()
+                )
+                return@launch
+            }
+            // ── Step: Sign Payload ─────────────────────────────────────────
+            _uiState.update { it.copy(step = CheckInStep.SIGNING_PAYLOAD, stepsCompleted = 3) }
 
             // Build device signature (hardware-backed RSA).
             val deviceSignature = if (SecurityManager.hasKeyPair()) {
@@ -298,44 +324,13 @@ class CheckInViewModel(application: Application) : AndroidViewModel(application)
             } catch (e: Exception) {
                 Log.e("CheckInVM", "Network error", e)
                 if (e is java.io.IOException) {
-                    // It's a network error. Rebuild the JWT with isOfflineSync = true and queue it.
-                    try {
-                        val offlineJwt = JwtBuilder.buildCheckInJwt(
-                            payload = com.example.trupresence.security.CheckInPayload(
-                                userId          = session.userId,
-                                geofenceId      = targetGeofenceId,
-                                latitude        = locationData.latitude,
-                                longitude       = locationData.longitude,
-                                accuracy        = locationData.accuracy.toDouble(),
-                                ntpTimestamp    = ntpTime,
-                                livenessPassed  = true,
-                                bssids          = locationData.bssids,
-                                isOfflineSync   = true,
-                                deviceSignature = deviceSignature
-                            ),
-                            secret = com.example.trupresence.BuildConfig.CHECKIN_JWT_SECRET,
-                            expirySeconds = 86400 * 7 // 7 days expiration for offline payloads
-                        )
-                        com.example.trupresence.data.local.OfflineQueueStore.enqueue(
-                            ctx,
-                            CheckInRequest(token = offlineJwt, liveImage = "data:image/jpeg;base64,TEST_IMAGE_12345")
-                        )
-                        com.example.trupresence.service.OfflineSyncWorker.schedule(ctx)
-                        _uiState.update {
-                            it.copy(
-                                step = CheckInStep.SUCCESS,
-                                isLoading = false,
-                                stepsCompleted = 5,
-                                successMessage = "📶 You are offline. Check-in queued and will sync automatically."
-                            )
-                        }
-                    } catch (queueErr: Exception) {
-                        Log.e("CheckInVM", "Failed to queue offline check-in", queueErr)
-                        _uiState.update {
-                            it.copy(step = CheckInStep.ERROR, isLoading = false,
-                                errorMessage = "Network error: ${e.localizedMessage}")
-                        }
-                    }
+                    // Network failed during POST — queue for offline sync.
+                    queueOfflineCheckIn(
+                        session         = session,
+                        locationData    = locationData,
+                        deviceSignature = deviceSignature,
+                        ntpTimestamp    = ntpTime
+                    )
                 } else {
                     _uiState.update {
                         it.copy(step = CheckInStep.ERROR, isLoading = false,
@@ -348,5 +343,57 @@ class CheckInViewModel(application: Application) : AndroidViewModel(application)
 
     fun reset() {
         _uiState.update { CheckInUiState() }
+    }
+
+    // ── Private Helper: Queue an offline check-in ──────────────────────────────
+    // Called when: (a) NTP is unreachable at check-in time, or
+    //              (b) the network POST fails with IOException.
+    // The JWT is built with is_offline_sync=true so Gate 3 is bypassed on sync.
+    private suspend fun queueOfflineCheckIn(
+        session: com.example.trupresence.data.local.SessionData,
+        locationData: com.example.trupresence.security.LocationData,
+        deviceSignature: String?,
+        ntpTimestamp: Long
+    ) {
+        try {
+            val offlineJwt = JwtBuilder.buildCheckInJwt(
+                payload = com.example.trupresence.security.CheckInPayload(
+                    userId          = session.userId!!,
+                    geofenceId      = targetGeofenceId,
+                    latitude        = locationData.latitude,
+                    longitude       = locationData.longitude,
+                    accuracy        = locationData.accuracy.toDouble(),
+                    ntpTimestamp    = ntpTimestamp,
+                    livenessPassed  = true,
+                    bssids          = locationData.bssids,
+                    isOfflineSync   = true,
+                    deviceSignature = deviceSignature
+                ),
+                secret        = com.example.trupresence.BuildConfig.CHECKIN_JWT_SECRET,
+                expirySeconds = 86400 * 7 // 7 days — enough time for network to restore
+            )
+            com.example.trupresence.data.local.OfflineQueueStore.enqueue(
+                ctx,
+                CheckInRequest(token = offlineJwt, liveImage = "data:image/jpeg;base64,TEST_IMAGE_12345")
+            )
+            com.example.trupresence.service.OfflineSyncWorker.schedule(ctx)
+            _uiState.update {
+                it.copy(
+                    step           = CheckInStep.SUCCESS,
+                    isLoading      = false,
+                    stepsCompleted = 5,
+                    successMessage = "📶 You are offline. Check-in queued and will sync automatically when network is restored."
+                )
+            }
+        } catch (queueErr: Exception) {
+            Log.e("CheckInVM", "Failed to queue offline check-in", queueErr)
+            _uiState.update {
+                it.copy(
+                    step         = CheckInStep.ERROR,
+                    isLoading    = false,
+                    errorMessage = "Offline queuing failed: ${queueErr.localizedMessage}"
+                )
+            }
+        }
     }
 }

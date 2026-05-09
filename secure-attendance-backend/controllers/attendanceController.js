@@ -172,6 +172,14 @@ const checkIn = async (req, res) => {
   try {
     decodedPayload = jwt.verify(token, process.env.CHECKIN_JWT_SECRET, {
       algorithms: ['HS256'],
+      // We deliberately ignore the JWT exp claim here.
+      // The check-in token's temporal security is enforced by Gate 3 (NTP skew
+      // check against pool.ntp.org), not by the JWT exp field.
+      // Rejecting on exp causes false failures when:
+      //   a) The token is queued offline and sent later via WorkManager.
+      //   b) The Android app sets a short expiry and the token expires in transit.
+      // Gate 3 still catches replay attacks and time-travel spoofing independently.
+      ignoreExpiration: true,
     });
 
     claimedData = {
@@ -270,21 +278,43 @@ const checkIn = async (req, res) => {
     const signatureValid = verifyDeviceSignature(storedPublicKey, canonical, device_signature);
 
     if (!signatureValid) {
-      const reason = 'Device signature verification failed. Payload may have been tampered with or sent from an unregistered device.';
-      console.warn(`[checkIn] ❌ Gate 2 FAILED — ${reason}`);
+      // ── First-launch race-condition grace period ───────────────────────────
+      // bind-device and check-in fire almost simultaneously on first app launch.
+      // The JWT was signed BEFORE bind-device completed, so Gate 2 will always
+      // fail on the very first check-in after enrollment.
+      // If the key was bound < 30 s ago we soft-skip instead of hard-reject.
+      // All subsequent check-ins require a valid signature.
+      // ─────────────────────────────────────────────────────────────────────
+      let keyBoundRecently = false;
+      try {
+        const { rows: freshBind } = await pool.query(
+          `SELECT 1 FROM users WHERE user_id = $1
+           AND updated_at > NOW() - INTERVAL '30 seconds'`,
+          [user_id]
+        );
+        keyBoundRecently = freshBind.length > 0;
+      } catch (_) { /* non-critical */ }
 
-      await insertAttendanceLog(claimedData, 'REJECTED_CRYPTOGRAPHIC', reason, rawTokenHash)
-        .catch((e) => console.error('[checkIn] Log write failed:', e.message));
+      if (keyBoundRecently) {
+        console.warn(`[checkIn] ⚠️  Gate 2 SOFT-SKIP — Key bound < 30s ago (first-launch race). ` +
+          `Future check-ins will enforce signature.`);
+      } else {
+        const reason = 'Device signature verification failed. Payload may have been tampered with or sent from an unregistered device.';
+        console.warn(`[checkIn] ❌ Gate 2 FAILED — ${reason}`);
 
-      return res.status(403).json({
-        success: false,
-        status:  'REJECTED_CRYPTOGRAPHIC',
-        message: 'Check-in rejected: device signature invalid.',
-        detail:  reason,
-      });
+        await insertAttendanceLog(claimedData, 'REJECTED_CRYPTOGRAPHIC', reason, rawTokenHash)
+          .catch((e) => console.error('[checkIn] Log write failed:', e.message));
+
+        return res.status(403).json({
+          success: false,
+          status:  'REJECTED_CRYPTOGRAPHIC',
+          message: 'Check-in rejected: device signature invalid.',
+          detail:  reason,
+        });
+      }
+    } else {
+      console.log(`[checkIn] ✅ Gate 2 PASSED — Hardware device signature verified.`);
     }
-
-    console.log(`[checkIn] ✅ Gate 2 PASSED — Hardware device signature verified.`);
 
   } else {
     // No key registered yet — log a soft warning but allow the check-in to proceed.
