@@ -11,8 +11,9 @@
 \usepackage{amsmath}
 \usepackage{amssymb}
 \usepackage{tikz}
-\usetikzlibrary{shapes.geometric, arrows.meta, positioning, calc, fit}
+\usetikzlibrary{shapes.geometric, arrows.meta, positioning, calc, fit, shadows.blur}
 \usepackage{epstopdf}
+\usepackage{fontawesome5}
 
 %--- Custom tiny font size for graph labels ---
 \newcommand{\tinier}{\fontsize{6pt}{7pt}\selectfont}
@@ -83,11 +84,11 @@
 \title[TruPresence Attendance]{TruPresence: A Zero-Trust Mobile Attendance Architecture}
 \subtitle{B.Tech Project Presentation}
 
-\author{Aditya Kumar Singh (2022IMG-005)}
+\author{Manas Gupta (2022IMG-037)}
 
 \institute
 {
-    Under the supervision of \textbf{Prof.\ Kiran Kumar Pattanaik} \\[4pt]
+    Under the supervision of \textbf{Dr.\ Bhanu Chander} \\[4pt]
     Department of Information Technology \\
     ABV Indian Institute of Information Technology and Management, Gwalior
 }
@@ -301,8 +302,13 @@
             \end{itemize}
         \end{block}
     \end{columns}
-\end{frame}
 
+    \vspace{0.3cm}
+
+    \begin{center}
+        \includegraphics[width=0.8\linewidth]{BTP_presentation/images/heartbeat.png}
+    \end{center}
+\end{frame}
 % ---- Slide 7: Admin Dashboard ----
 \begin{frame}{Administrative Web Dashboard}
     \begin{columns}[c]
@@ -328,7 +334,75 @@
     \end{columns}
 \end{frame}
 
-% ---- Slide 8: Results ----
+% ---- Slide 8: Database Schema ----
+\begin{frame}{Data Model Overview}
+\vspace*{-0.2em}
+\begin{columns}[c]
+
+    \column{0.62\textwidth}
+    \centering
+    \begin{tikzpicture}[
+        card/.style={rectangle, rounded corners=6pt, draw=#1!70, fill=#1!10,
+                     text width=3.5cm, minimum height=2.4cm, align=center,
+                     font=\scriptsize, inner sep=6pt, drop shadow},
+        cardtitle/.style={font=\small\bfseries\color{#1!80!black}},
+        rline/.style={-{Stealth[length=2.5mm]}, thick, gray!60, line width=1pt},
+        lbl/.style={font=\tiny\itshape, fill=white, inner sep=1.5pt},
+    ]
+        % --- Users card ---
+        \node[card=blue] (U) at (0, 2.2) {
+            {\cardtitle{blue}{\faUsers\ \ Users}} \\[4pt]
+            Identity \& credentials \\[2pt]
+            Hardware public key \\[2pt]
+            Biometric profile \\[2pt]
+            Role (employee / admin)
+        };
+
+        % --- Geofences card ---
+        \node[card=teal] (G) at (5.2, 2.2) {
+            {\cardtitle{teal}{\faMapMarker\ \ Geofences}} \\[4pt]
+            Named location zone \\[2pt]
+            PostGIS polygon boundary \\[2pt]
+            Wi-Fi BSSID whitelist \\[2pt]
+            Active / inactive flag
+        };
+
+        % --- Attendance Logs card ---
+        \node[card=violet] (A) at (2.6, 0) {
+            {\cardtitle{violet}{\faClipboardList\ \ Attendance Logs}} \\[4pt]
+            GPS check-in point \\[2pt]
+            Verdict (Approved / Rejected) \\[2pt]
+            Check-in \& check-out times \\[2pt]
+            Offline sync \& audit hash
+        };
+
+        % Relationship arrows
+        \draw[rline] (U.south) -- ++(0,-0.3) -| ([xshift=-6pt]A.north)
+            node[lbl, pos=0.3] {1\,:\,N};
+        \draw[rline] (G.south) -- ++(0,-0.3) -| ([xshift=6pt]A.north)
+            node[lbl, pos=0.3] {1\,:\,N};
+    \end{tikzpicture}
+
+    \column{0.35\textwidth}
+    \begin{block}{Why PostgreSQL + PostGIS?}
+        \footnotesize
+        \begin{itemize}\setlength{\itemsep}{4pt}
+            \item \textbf{Spatial engine built-in} — geofence containment checked natively with \texttt{ST\_Contains}, no external GIS service needed
+            \item \textbf{Typed verdict} — check-in outcome stored as a strict DB-level enum: \textsc{Approved}, \textsc{Rejected (Spatial / Temporal / Biometric)}, \textsc{Offline}
+            \item \textbf{Immutable audit trail} — every attempt (pass \emph{or} fail) is logged for forensic review
+        \end{itemize}
+    \end{block}
+
+    \vspace{0.4em}
+    \begin{exampleblock}{Scale}
+        \footnotesize
+        Three core tables, three PostGIS spatial indexes — deliberately minimal for clarity and fast query performance.
+    \end{exampleblock}
+
+\end{columns}
+\end{frame}
+
+% ---- Slide 9: Results ----
 \begin{frame}{Results \& Key Achievements}
     \begin{columns}[T]
         \column{0.52\textwidth}
